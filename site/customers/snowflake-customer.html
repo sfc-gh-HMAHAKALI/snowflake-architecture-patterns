@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Snowflake Customer — Customer Overview</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{
+      font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+      background:#06080f;
+      min-height:100vh;
+      color:#f1f5f9;
+      overflow-x:hidden;
+    }
+
+    /* Animated dot grid background */
+    canvas#bgCanvas{
+      position:fixed;inset:0;
+      width:100%;height:100%;
+      pointer-events:none;
+      z-index:0;
+    }
+
+    /* Ambient gradient blobs */
+    .ambient-blob{
+      position:fixed;border-radius:50%;
+      filter:blur(120px);
+      opacity:.12;
+      pointer-events:none;
+      z-index:0;
+      animation:blobFloat 20s ease-in-out infinite alternate;
+    }
+    .blob-1{width:600px;height:600px;background:#ef4444;top:-10%;left:-5%}
+    .blob-2{width:500px;height:500px;background:#29B5E8;bottom:-10%;right:-5%;animation-delay:-7s}
+    .blob-3{width:400px;height:400px;background:#6366f1;top:40%;left:50%;animation-delay:-14s}
+    @keyframes blobFloat{
+      0%{transform:translate(0,0) scale(1)}
+      33%{transform:translate(30px,-20px) scale(1.05)}
+      66%{transform:translate(-20px,15px) scale(.95)}
+      100%{transform:translate(10px,-10px) scale(1.02)}
+    }
+
+    .container{
+      max-width:1200px;
+      margin:0 auto;
+      padding:46px 40px 70px;
+      position:relative;
+      z-index:1;
+    }
+
+    .topbar{
+      display:flex;align-items:center;justify-content:space-between;
+      gap:14px;
+      margin-bottom:18px;
+    }
+    .back{
+      display:inline-flex;align-items:center;gap:10px;
+      color:#94a3b8;text-decoration:none;
+      padding:8px 12px;border-radius:12px;
+      border:1px solid rgba(255,255,255,.08);
+      background:rgba(10,15,30,.55);
+      transition:all .2s ease;
+      font-size:.9rem;
+    }
+    .back:hover{transform:translateY(-1px);border-color:rgba(41,181,232,.35);color:#cbd5e1}
+    .back svg{width:16px;height:16px}
+
+    .cust-header{
+      display:flex;align-items:center;gap:18px;
+      padding:22px 22px;
+      border-radius:22px;
+      border:1px solid rgba(255,255,255,.08);
+      background:linear-gradient(145deg, rgba(20, 27, 45, 0.86), rgba(10, 15, 30, 0.86));
+      box-shadow:0 20px 55px rgba(0,0,0,.35);
+      margin-bottom:22px;
+    }
+    .cust-logo{
+      width:120px;height:44px;
+      border-radius:14px;
+      background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.08);
+      padding:8px;
+      display:flex;align-items:center;justify-content:center;
+      flex-shrink:0;
+    }
+    .cust-logo img{max-width:100%;max-height:100%;display:block;object-fit:contain}
+    .cust-title{font-size:1.5rem;font-weight:800;letter-spacing:-.02em}
+    .cust-sub{color:#94a3b8;font-size:.92rem;line-height:1.45;margin-top:4px}
+
+    /* About */
+    .about{
+      border-radius:22px;
+      border:1px solid rgba(255,255,255,.08);
+      background:rgba(10,15,30,.55);
+      padding:22px 22px;
+      margin-bottom:18px;
+    }
+    .kicker{
+      font-size:.72rem;
+      font-weight:700;
+      letter-spacing:.14em;
+      text-transform:uppercase;
+      color:#64748b;
+      margin-bottom:10px;
+    }
+    .about p{
+      color:#cbd5e1;
+      line-height:1.65;
+      font-size:.95rem;
+      max-width:980px;
+    }
+    .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+    .tag{
+      font-size:.72rem;
+      color:#9ca3af;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.08);
+      background:rgba(0,0,0,.18);
+    }
+
+    /* Highlights (match screenshot layout) */
+    .sts{
+      display:grid;
+      grid-template-columns:repeat(6,1fr);
+      gap:14px;
+      margin:18px 0 18px;
+    }
+    .sc{
+      border-radius:18px;
+      padding:20px 16px;
+      border:1px solid rgba(255,255,255,.08);
+      background:linear-gradient(145deg, rgba(14, 19, 34, 0.9), rgba(8, 10, 18, 0.9));
+      box-shadow:0 14px 40px rgba(0,0,0,.32);
+      text-align:center;
+    }
+    .sv{font-size:2.1rem;font-weight:800;color:#29B5E8;margin-bottom:6px;letter-spacing:-.02em}
+    .sl{font-size:.72rem;color:#64748b;text-transform:uppercase;letter-spacing:.11em;font-weight:700}
+
+    .bens{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:16px;
+      margin-top:10px;
+    }
+    .bc{
+      border-radius:22px;
+      padding:26px 24px;
+      border:1px solid rgba(255,255,255,.08);
+      background:linear-gradient(145deg, rgba(14, 19, 34, 0.85), rgba(8, 10, 18, 0.85));
+      box-shadow:0 14px 40px rgba(0,0,0,.32);
+      min-height:124px;
+    }
+    .bc-i{font-size:22px;margin-bottom:12px;opacity:.92}
+    .bc-t{font-weight:800;font-size:1.05rem;margin-bottom:10px}
+    .bc-d{color:#94a3b8;line-height:1.6;font-size:.92rem}
+
+    /* Buttons */
+    .actions{
+      display:flex;gap:12px;flex-wrap:wrap;
+      margin-top:22px;
+    }
+    .btn{
+      display:inline-flex;align-items:center;gap:10px;
+      padding:12px 16px;
+      border-radius:14px;
+      text-decoration:none;
+      font-weight:700;
+      font-size:.92rem;
+      border:1px solid rgba(255,255,255,.10);
+      transition:all .2s ease;
+      background:rgba(10,15,30,.55);
+      color:#e2e8f0;
+    }
+    .btn:hover{transform:translateY(-1px);border-color:rgba(41,181,232,.35)}
+    .btn-primary{
+      background:linear-gradient(135deg, rgba(41,181,232,.18), rgba(17,86,127,.10));
+      border-color:rgba(41,181,232,.28);
+      color:#e6f7ff;
+    }
+    .btn-primary:hover{border-color:rgba(41,181,232,.45)}
+    .btn svg{width:16px;height:16px}
+
+    @media(max-width:1100px){
+      .sts{grid-template-columns:repeat(3,1fr)}
+      .bens{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bgCanvas"></canvas>
+  <div class="ambient-blob blob-1"></div>
+  <div class="ambient-blob blob-2"></div>
+  <div class="ambient-blob blob-3"></div>
+
+  <div class="container">
+    <div class="topbar">
+      <a class="back" href="../index.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Customers
+      </a>
+      <div style="color:#64748b;font-size:.82rem">Customer overview • presentation-ready</div>
+    </div>
+
+    <div class="cust-header">
+      <div class="cust-logo"><img src="../assets/customer-logos/snowflake-customer.png" alt="Snowflake Customer"/></div>
+      <div>
+        <div class="cust-title">Snowflake Customer</div>
+        <div class="cust-sub">Digital healthcare • ambulatory cardiac monitoring • wearable device platform</div>
+      </div>
+    </div>
+
+    <section class="about">
+      <div class="kicker">About this customer</div>
+      <p>
+        Snowflake Customer is a digital healthcare company focused on ambulatory cardiac monitoring. Its wearable device platform supports long‑term continuous ECG monitoring,
+        enabling clinicians to detect arrhythmias and deliver timely, data-driven care. This architecture set highlights how Snowflake Customer can consolidate ingestion,
+        governance, ML, and analytics into Snowflake to reduce pipeline complexity while expanding clinical and operational insights.
+      </p>
+      <div class="tags">
+        <span class="tag">Healthcare</span>
+        <span class="tag">Medical devices</span>
+        <span class="tag">ECG / telemetry</span>
+        <span class="tag">RCM + CRM</span>
+        <span class="tag">Regulated (regulated data controls / regulated compliance)</span>
+      </div>
+    </section>
+
+    <!-- Highlights (as per screenshot) -->
+    <div class="sts" aria-label="highlights">
+      <div class="sc"><div class="sv">75TB</div><div class="sl">Daily Mfg Data</div></div>
+      <div class="sc"><div class="sv">320+</div><div class="sl">Data Pipelines</div></div>
+      <div class="sc"><div class="sv">170+</div><div class="sl">Analytical Models</div></div>
+      <div class="sc"><div class="sv">150+</div><div class="sl">Healthcare Metrics</div></div>
+      <div class="sc"><div class="sv">40%</div><div class="sl">Cost Reduction</div></div>
+      <div class="sc"><div class="sv">60%</div><div class="sl">Productivity Gain</div></div>
+    </div>
+
+    <div class="bens">
+      <div class="bc"><div class="bc-i">⚡</div><div class="bc-t">Real-time Analytics</div><div class="bc-d">Continuous healthcare metrics analysis with sub-second latency for critical cardiac monitoring and manufacturing operations.</div></div>
+      <div class="bc"><div class="bc-i">🛡️</div><div class="bc-t">Global Compliance</div><div class="bc-d">Regulatory-ready controls and reporting (e.g., data residency + auditability) for healthcare compliance needs.</div></div>
+      <div class="bc"><div class="bc-i">🤝</div><div class="bc-t">Secure Data Sharing</div><div class="bc-d">regulated data controls-aligned, zero-copy sharing patterns to collaborate with provider networks, researchers, and regulators without extracts.</div></div>
+      <div class="bc"><div class="bc-i">💰</div><div class="bc-t">Cost Optimization</div><div class="bc-d">Reduce engineering and infrastructure spend by consolidating pipelines and eliminating external cluster management.</div></div>
+      <div class="bc"><div class="bc-i">💗</div><div class="bc-t">AI-Powered Insights</div><div class="bc-d">Support arrhythmia detection and clinical insights with native ML + governed AI on unified data.</div></div>
+      <div class="bc"><div class="bc-i">🧠</div><div class="bc-t">Self-Service BI</div><div class="bc-d">Enable sales, physicians, and ops teams with governed real-time access via Streamlit apps and natural language analytics.</div></div>
+    </div>
+
+    <div class="actions">
+      <a class="btn btn-primary" href="../snowflake-customer-current-state.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M12 3v18"/></svg>
+        Open Current State
+      </a>
+      <a class="btn btn-primary" href="../snowflake-customer-future-state.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        Open Future State
+      </a>
+    </div>
+  </div>
+
+  <script>
+    // Background dot grid (same style as portal)
+    const canvas = document.getElementById('bgCanvas');
+    const ctx = canvas.getContext('2d');
+    let dots = [];
+    let mouse = { x: -1000, y: -1000 };
+
+    function resizeCanvas(){
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      initDots();
+    }
+    function initDots(){
+      dots = [];
+      const spacing = 50;
+      for (let x = 0; x < canvas.width; x += spacing){
+        for (let y = 0; y < canvas.height; y += spacing){
+          dots.push({ x, y, baseX: x, baseY: y, opacity: 0.08 });
+        }
+      }
+    }
+    function drawDots(){
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      dots.forEach(dot => {
+        const dx = mouse.x - dot.x;
+        const dy = mouse.y - dot.y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        const maxDist = 200;
+        let opacity = dot.opacity;
+        let size = 1;
+        if (dist < maxDist){
+          const factor = 1 - dist / maxDist;
+          opacity = 0.08 + factor * 0.35;
+          size = 1 + factor * 2;
+        }
+        ctx.beginPath();
+        ctx.arc(dot.x, dot.y, size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(148, 163, 184, ${opacity})`;
+        ctx.fill();
+      });
+      requestAnimationFrame(drawDots);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+    resizeCanvas();
+    drawDots();
+  </script>
+</body>
+</html>
+

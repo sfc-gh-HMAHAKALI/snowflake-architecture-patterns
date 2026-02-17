@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snowflake Customer Future State — Snowflake AI Data Cloud</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        *{margin:0;padding:0;box-sizing:border-box}
+        :root{--sf:#29B5E8;--sf2:#11567F;--bg:#0a1628;--card:rgba(13,43,69,0.7);--bdr:rgba(41,181,232,0.12);--txt:#f1f5f9;--t2:#94a3b8;--t3:#64748b;--srf:rgba(17,86,127,0.2)}
+        [data-theme="light"]{--bg:#f0f7fa;--card:rgba(255,255,255,0.92);--bdr:rgba(41,181,232,0.18);--txt:#0D2B45;--t2:#475569;--t3:#64748b;--srf:rgba(232,247,252,0.8)}
+        body{font-family:'Inter',Arial,sans-serif;background:var(--bg);min-height:100vh;color:var(--txt);transition:background .4s,color .4s;overflow-x:auto}
+        canvas#bg{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0}
+        [data-theme="light"] canvas#bg{opacity:.25}
+        .c{max-width:2200px;margin:0 auto;padding:24px 36px;position:relative;z-index:1}
+
+        .tb{display:flex;align-items:center;justify-content:space-between;padding:10px 18px;margin-bottom:16px;background:var(--srf);border:1px solid var(--bdr);border-radius:14px;backdrop-filter:blur(12px)}
+        .tb-l,.tb-r{display:flex;align-items:center;gap:12px}
+        .bk{display:flex;align-items:center;gap:5px;color:var(--t3);text-decoration:none;font-size:.8rem;font-weight:500;transition:color .2s}.bk:hover{color:var(--txt)}.bk svg{width:15px;height:15px}
+        .sp{width:1px;height:18px;background:var(--bdr)}
+        .btn{display:flex;align-items:center;gap:5px;padding:6px 13px;border-radius:9px;border:1px solid;font-size:.78rem;font-weight:500;cursor:pointer;transition:all .2s;font-family:'Inter';background:0 0}
+        .btn-i{border-color:rgba(245,158,11,.25);color:#fbbf24}.btn-i:hover{background:rgba(245,158,11,.1)}.btn-i.on{background:rgba(245,158,11,.2);border-color:#f59e0b}
+        .btn-p{border-color:rgba(99,102,241,.25);color:#818cf8}.btn-p:hover{background:rgba(99,102,241,.1)}.btn-p.on{background:rgba(99,102,241,.2);border-color:#6366f1}
+        .tgl{width:40px;height:22px;border-radius:11px;background:rgba(100,116,139,.25);border:1px solid var(--bdr);cursor:pointer;position:relative;transition:all .3s}
+        .tgl::after{content:'🌙';position:absolute;top:1px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:9px;transition:all .3s}
+        [data-theme="light"] .tgl::after{content:'☀️';left:18px}
+
+        .hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--bdr);opacity:0;transform:translateY(12px);animation:fu .6s ease forwards}
+        @keyframes fu{to{opacity:1;transform:translateY(0)}}
+        .hdr-l{display:flex;align-items:center;gap:14px}
+        /* Customer logo */
+        .cust-m{width:124px;height:44px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--bdr);display:flex;align-items:center;justify-content:center;padding:8px}
+        .cust-m img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block}
+        .hdr h1{font-size:1.45rem;font-weight:700}.hdr .sub{font-size:.85rem;color:var(--t3)}
+        .pw{display:flex;align-items:center;gap:8px;color:var(--t3);font-size:.8rem}
+
+        /* SVG Wrapper */
+        .aw{background:var(--card);border:1px solid var(--bdr);border-radius:18px;padding:20px;margin-bottom:18px;box-shadow:0 8px 32px rgba(0,0,0,.2);backdrop-filter:blur(8px);overflow:auto;opacity:0;animation:fu .6s ease .12s forwards;transform:translateY(12px)}
+        /* Let the SVG size itself from width → height to avoid \"letterboxing\"/squeezed look */
+        .aw svg{width:100%;height:auto;min-height:unset;display:block}
+
+        /* SVG icon styles */
+        .si{fill:none;stroke:#29B5E8;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+        .si-f{fill:#29B5E8;stroke:none}
+        .ng{cursor:pointer;transition:all .3s}.ng:hover{filter:drop-shadow(0 0 10px rgba(41,181,232,.35))}
+        .nr{rx:10;ry:10}
+        .nt{font-family:'Inter';font-weight:600;fill:var(--txt)}.ns{font-family:'Inter';font-weight:400;fill:var(--t2)}
+        .lb{rx:14;ry:14;stroke-dasharray:6,4}
+        /* Flow animation: slower moving dashes (less distracting during presentations) */
+        @keyframes da{to{stroke-dashoffset:0}}
+        .af{stroke-dasharray:10 7;stroke-dashoffset:160;animation:da 5.5s linear infinite}
+        .af-i{stroke-dasharray:6 9;stroke-dashoffset:110;animation:da 8.5s linear infinite;opacity:.85}
+        @keyframes pu{0%,100%{opacity:1}50%{opacity:.4}}.rp{animation:pu 1.5s ease-in-out infinite}
+        .gp{filter:drop-shadow(0 0 4px currentColor)}
+        /* Insider overlays: badges/ACV/status on boxes (hidden by default) */
+        .insider{display:none}
+        body.ins-on .insider{display:inline}
+
+        /* Consolidation badge */
+        .cb{font-family:'Inter';font-size:7px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+
+        /* Stats */
+        .sts{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:18px;opacity:0;animation:fu .6s ease .18s forwards;transform:translateY(12px)}
+        .sc{background:var(--card);border:1px solid var(--bdr);border-radius:14px;padding:18px;text-align:center;transition:all .3s;backdrop-filter:blur(8px)}
+        .sc:hover{transform:translateY(-3px);border-color:var(--sf);box-shadow:0 12px 28px rgba(0,0,0,.2)}
+        .sv{font-size:1.7rem;font-weight:700;color:var(--sf);margin-bottom:2px}.sl{font-size:.7rem;color:var(--t3);text-transform:uppercase;letter-spacing:.04em;font-weight:500}
+        /* Hover tooltips for non-SVG cards */
+        .hv{cursor:pointer}
+
+        /* Benefits */
+        .bens{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;opacity:0;animation:fu .6s ease .22s forwards;transform:translateY(12px)}
+        .bc{background:var(--card);border:1px solid var(--bdr);border-radius:14px;padding:20px;transition:all .3s}
+        .bc:hover{transform:translateY(-3px);border-color:rgba(41,181,232,.3);box-shadow:0 16px 32px rgba(0,0,0,.2)}
+        .bc-i{width:36px;height:36px;border-radius:9px;background:rgba(41,181,232,.1);border:1px solid rgba(41,181,232,.12);display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+        .bc-i img{width:26px;height:26px;object-fit:cover;object-position:center;border-radius:6px;display:block}
+        .bc-t{font-weight:600;font-size:.9rem;margin-bottom:5px}.bc-d{font-size:.78rem;color:var(--t2);line-height:1.5}
+
+        /* Insider */
+        .ins{display:none;margin-bottom:14px;padding:20px;background:var(--srf);border:1px solid rgba(245,158,11,.2);border-radius:14px;backdrop-filter:blur(10px)}
+        .ins.vis{display:block;animation:fu .3s ease forwards;transform:translateY(8px)}
+        .ins-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid rgba(245,158,11,.15)}
+        .ins-h h3{font-size:.9rem;font-weight:600;color:#fbbf24}
+        .ins-b{padding:3px 9px;border-radius:7px;font-size:.6rem;font-weight:600;text-transform:uppercase;background:rgba(245,158,11,.12);color:#f59e0b;border:1px solid rgba(245,158,11,.2)}
+        .ins-tbl{width:100%;border-collapse:collapse;font-size:.74rem}
+        .ins-tbl th{text-align:left;padding:7px 10px;color:var(--t3);font-weight:600;font-size:.66rem;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--bdr)}
+        .ins-tbl td{padding:7px 10px;border-bottom:1px solid var(--bdr);color:var(--t2)}
+        .ins-tbl .acv{font-weight:700;color:#fbbf24}
+        .ins-n{margin-top:10px;font-size:.66rem;color:var(--t3)}.ins-n strong{color:#fbbf24}
+
+        /* Tooltip */
+        .tip{position:fixed;padding:14px 18px;background:var(--bg);border:1px solid var(--bdr);border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.4);z-index:1000;pointer-events:none;opacity:0;transform:translateY(6px);transition:all .15s;max-width:280px;backdrop-filter:blur(12px)}
+        .tip.show{opacity:1;transform:translateY(0)}
+        .tip-t{font-weight:600;font-size:.85rem;margin-bottom:4px;color:var(--sf)}
+        .tip-d{font-size:.76rem;color:var(--t2);line-height:1.5}
+
+        /* Presenter */
+        .pl{transition:opacity .5s,transform .5s}.pm .pl{opacity:0;transform:translateY(8px)}.pm .pl.s{opacity:1;transform:translateY(0)}
+        .pbar{display:none;position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:10px 20px;background:rgba(13,43,69,.92);border:1px solid rgba(41,181,232,.3);border-radius:14px;backdrop-filter:blur(12px);z-index:100;color:#94a3b8;font-size:.8rem;align-items:center;gap:14px}
+        .pbar.vis{display:flex}.pbar kbd{padding:2px 6px;border-radius:4px;background:rgba(41,181,232,.12);border:1px solid rgba(41,181,232,.25);color:var(--sf);font-size:.7rem;font-family:inherit}
+
+        @media(max-width:900px){.sts{grid-template-columns:repeat(3,1fr)}.bens{grid-template-columns:1fr}}
+    </style>
+</head>
+<body data-theme="dark">
+    <canvas id="bg"></canvas>
+    <div class="tip" id="tip"><div class="tip-t" id="tt"></div><div class="tip-d" id="td"></div></div>
+    <div class="pbar" id="pbar"><span>Presenter</span><span><kbd>→</kbd> Next</span><span><kbd>←</kbd> Back</span><span><kbd>Esc</kbd> Exit</span><span id="plbl">0/5</span></div>
+
+    <div class="c">
+        <div class="tb">
+            <div class="tb-l">
+                <a href="customers/snowflake-customer.html" class="bk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Snowflake Customer</a>
+                <div class="sp"></div>
+                <a class="btn btn-nav" href="snowflake-customer-current-state.html" style="text-decoration:none">🧭 Current</a>
+                <div class="sp"></div>
+                <button class="btn btn-p" id="pbtn" onclick="toggleP()">▶ Presenter</button>
+                <div class="sp"></div>
+                <button class="btn btn-i" id="ibtn" onclick="toggleI()">👁 Insider</button>
+            </div>
+            <div class="tb-r"><span style="font-size:.7rem;color:var(--t3)">Theme</span><div class="tgl" onclick="document.body.dataset.theme=document.body.dataset.theme==='light'?'dark':'light'"></div></div>
+        </div>
+
+        <header class="hdr">
+            <div class="hdr-l">
+                <div class="cust-m"><img src="assets/customer-logos/snowflake-customer.png" alt="Snowflake Customer"/></div>
+                <div><h1>Snowflake Customer — Future State Architecture</h1><p class="sub">Snowflake AI Data Cloud · Fully Native Platform</p></div>
+            </div>
+            <div class="pw"><span>Powered by</span><svg width="110" height="28" viewBox="0 0 200 50"><path d="M32 4L35 10L32 16L29 10Z" fill="#29B5E8"/><path d="M32 34L35 40L32 46L29 40Z" fill="#29B5E8"/><circle cx="32" cy="25" r="6" fill="#29B5E8"/><line x1="32" y1="16" x2="32" y2="19" stroke="#29B5E8" stroke-width="2.5"/><line x1="32" y1="31" x2="32" y2="34" stroke="#29B5E8" stroke-width="2.5"/><line x1="24" y1="20" x2="26" y2="21.5" stroke="#29B5E8" stroke-width="2.5"/><line x1="38" y1="28.5" x2="40" y2="30" stroke="#29B5E8" stroke-width="2.5"/><line x1="24" y1="30" x2="26" y2="28.5" stroke="#29B5E8" stroke-width="2.5"/><line x1="38" y1="21.5" x2="40" y2="20" stroke="#29B5E8" stroke-width="2.5"/><text x="58" y="32" font-family="Inter" font-size="18" font-weight="600" fill="#29B5E8">snowflake</text></svg></div>
+        </header>
+
+        <!-- Insider -->
+        <div class="ins" id="ins">
+            <div class="ins-h"><h3>🔒 Insider Overlay Enabled</h3><span class="ins-b">Confidential</span></div>
+            <div style="color:var(--t2);font-size:.78rem;line-height:1.55">
+                internal status badges are now shown <strong style="color:#fbbf24">directly on the boxes</strong> in the diagram.
+                Use this toggle for internal reviews; keep it off for customer-facing presentations.
+            </div>
+            <div class="ins-n"><strong>Source:</strong> Raven + SE notes (Feb 2026)</div>
+        </div>
+
+        <!-- Architecture Diagram -->
+        <div class="aw">
+            <!-- viewBox width matches the actual drawn diagram to avoid empty right gutter / squeezed look -->
+            <svg viewBox="0 0 1460 920" preserveAspectRatio="xMinYMin meet" xmlns:xlink="http://www.w3.org/1999/xlink">
+                <defs>
+                    <marker id="aB" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3z" fill="#29B5E8"/></marker>
+                    <marker id="aG" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3z" fill="#64748b"/></marker>
+                    <filter id="gl"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+
+                    <!-- Official Jan 2026 Snowflake icons (extracted PNGs) -->
+                    <symbol id="p-cortex" viewBox="0 0 321 193">
+                        <image href="assets/icons-2026/snowflake-cortex.png" xlink:href="assets/icons-2026/snowflake-cortex.png" width="321" height="193" preserveAspectRatio="xMidYMid slice"/>
+                    </symbol>
+                    <symbol id="p-docai" viewBox="0 0 321 193">
+                        <image href="assets/icons-2026/document-ai.png" xlink:href="assets/icons-2026/document-ai.png" x="-56" y="-34" width="433" height="261" preserveAspectRatio="xMidYMid slice"/>
+                    </symbol>
+                    <symbol id="p-horizon" viewBox="0 0 321 174">
+                        <image href="assets/icons-2026/snowflake-horizon.png" xlink:href="assets/icons-2026/snowflake-horizon.png" width="321" height="174" preserveAspectRatio="xMidYMid slice"/>
+                    </symbol>
+                    <symbol id="p-dynamic" viewBox="0 0 321 200">
+                        <image href="assets/icons-2026/dynamic-tables.png" xlink:href="assets/icons-2026/dynamic-tables.png" width="321" height="200" preserveAspectRatio="xMidYMid slice"/>
+                    </symbol>
+                    <symbol id="p-external" viewBox="0 0 321 200">
+                        <image href="assets/icons-2026/external-tables.png" xlink:href="assets/icons-2026/external-tables.png" width="321" height="200" preserveAspectRatio="xMidYMid slice"/>
+                    </symbol>
+                    <symbol id="p-iceberg" viewBox="0 0 321 200">
+                        <image href="assets/icons-2026/iceberg-tables.png" xlink:href="assets/icons-2026/iceberg-tables.png" width="321" height="200" preserveAspectRatio="xMidYMid slice"/>
+                    </symbol>
+                    <symbol id="p-snowpark" viewBox="0 0 353 171">
+                        <image href="assets/icons-2026/snowpark.png" xlink:href="assets/icons-2026/snowpark.png" x="-70" y="-34" width="494" height="240" preserveAspectRatio="xMidYMid slice"/>
+                    </symbol>
+                    <symbol id="p-sharing" viewBox="0 0 353 171">
+                        <image href="assets/icons-2026/sharing.png" xlink:href="assets/icons-2026/sharing.png" x="-70" y="-34" width="494" height="240" preserveAspectRatio="xMidYMid slice"/>
+                    </symbol>
+                    <symbol id="p-pipe" viewBox="0 0 321 225">
+                        <image href="assets/icons-2026/pipe.png" xlink:href="assets/icons-2026/pipe.png" x="-40" y="-28" width="401" height="281" preserveAspectRatio="xMidYMid slice"/>
+                    </symbol>
+                    <symbol id="p-vwh" viewBox="0 0 321 225">
+                        <image href="assets/icons-2026/virtual-warehouse.png" xlink:href="assets/icons-2026/virtual-warehouse.png" width="321" height="225" preserveAspectRatio="xMidYMid slice"/>
+                    </symbol>
+                    <symbol id="p-aiml" viewBox="0 0 353 175">
+                        <image href="assets/icons-2026/ai-ml.png" xlink:href="assets/icons-2026/ai-ml.png" width="353" height="175" preserveAspectRatio="xMidYMid slice"/>
+                    </symbol>
+                    <symbol id="p-streamlit" viewBox="0 0 353 171">
+                        <image href="assets/icons-2026/streamlit-in-snowflake.png" xlink:href="assets/icons-2026/streamlit-in-snowflake.png" x="-70" y="-34" width="494" height="240" preserveAspectRatio="xMidYMid slice"/>
+                    </symbol>
+
+                    <!-- Source system logos (internet) -->
+                    <symbol id="logo-sqlserver" viewBox="0 0 32 32">
+                        <path d="M0 0h15.206v15.206H0z" fill="#f25022"/>
+                        <path d="M16.794 0H32v15.206H16.794z" fill="#7fba00"/>
+                        <path d="M0 16.794h15.206V32H0z" fill="#00a4ef"/>
+                        <path d="M16.794 16.794H32V32H16.794z" fill="#ffb900"/>
+                    </symbol>
+                    <symbol id="logo-oracle" viewBox="0 0 64 64">
+                        <path d="M0 0h64v64H0z" fill="#e30613"/>
+                        <path d="M20.2 52.2C8.93 52.2 0 43.056 0 32c0-11.27 9.143-20.2 20.2-20.2h23.6C55.07 11.8 64 20.944 64 32c0 11.27-9.143 20.2-20.2 20.2zm23.176-7.23c7.23 0 13.183-5.953 13.183-13.183s-5.953-13.183-13.183-13.183H20.837c-7.23 0-13.183 5.953-13.183 13.183S13.608 44.97 20.837 44.97z" fill="#fff"/>
+                    </symbol>
+                    <symbol id="logo-mysql" viewBox="0 0 24 24">
+                        <path d="M16.405 5.501c-.115 0-.193.014-.274.033v.013h.014c.054.104.146.18.214.273.054.107.1.214.154.32l.014-.015c.094-.066.14-.172.14-.333-.04-.047-.046-.094-.08-.14-.04-.067-.126-.1-.18-.153zM5.77 18.695h-.927a50.854 50.854 0 00-.27-4.41h-.008l-1.41 4.41H2.45l-1.4-4.41h-.01a72.892 72.892 0 00-.195 4.41H0c.055-1.966.192-3.81.41-5.53h1.15l1.335 4.064h.008l1.347-4.064h1.095c.242 2.015.384 3.86.428 5.53zm4.017-4.08c-.378 2.045-.876 3.533-1.492 4.46-.482.716-1.01 1.073-1.583 1.073-.153 0-.34-.046-.566-.138v-.494c.11.017.24.026.386.026.268 0 .483-.075.647-.222.197-.18.295-.382.295-.605 0-.155-.077-.47-.23-.944L6.23 14.615h.91l.727 2.36c.164.536.233.91.205 1.123.4-1.064.678-2.227.835-3.483zm12.325 4.08h-2.63v-5.53h.885v4.85h1.745zm-3.32.135l-1.016-.5c.09-.076.177-.158.255-.25.433-.506.648-1.258.648-2.253 0-1.83-.718-2.746-2.155-2.746-.704 0-1.254.232-1.65.697-.43.508-.646 1.256-.646 2.245 0 .972.19 1.686.574 2.14.35.41.877.615 1.583.615.264 0 .506-.033.725-.098l1.325.772.36-.622zM15.5 17.588c-.225-.36-.337-.94-.337-1.736 0-1.393.424-2.09 1.27-2.09.443 0 .77.167.977.5.224.362.336.936.336 1.723 0 1.404-.424 2.108-1.27 2.108-.445 0-.77-.167-.978-.5zm-1.658-.425c0 .47-.172.856-.516 1.156-.344.3-.803.45-1.384.45-.543 0-1.064-.172-1.573-.515l.237-.476c.438.22.833.328 1.19.328.332 0 .593-.073.783-.22a.754.754 0 00.3-.615c0-.33-.23-.61-.648-.845-.388-.213-1.163-.657-1.163-.657-.422-.307-.632-.636-.632-1.177 0-.45.157-.81.47-1.085.315-.278.72-.415 1.22-.415.512 0 .98.136 1.4.41l-.213.476a2.726 2.726 0 00-1.064-.23c-.283 0-.502.068-.654.206a.685.685 0 00-.248.524c0 .328.234.61.666.85.393.215 1.187.67 1.187.67.433.305.648.63.648 1.168zm9.382-5.852c-.535-.014-.95.04-1.297.188-.1.04-.26.04-.274.167.055.053.063.14.11.214.08.134.218.313.346.407.14.11.28.216.427.31.26.16.555.255.81.416.145.094.293.213.44.313.073.05.12.14.214.172v-.02c-.046-.06-.06-.147-.105-.214-.067-.067-.134-.127-.2-.193a3.223 3.223 0 00-.695-.675c-.214-.146-.682-.35-.77-.595l-.013-.014c.146-.013.32-.066.46-.106.227-.06.435-.047.67-.106.106-.027.213-.06.32-.094v-.06c-.12-.12-.21-.283-.334-.395a8.867 8.867 0 00-1.104-.823c-.21-.134-.476-.22-.697-.334-.08-.04-.214-.06-.26-.127-.12-.146-.19-.34-.275-.514a17.69 17.69 0 01-.547-1.163c-.12-.262-.193-.523-.34-.763-.69-1.137-1.437-1.826-2.586-2.5-.247-.14-.543-.2-.856-.274-.167-.008-.334-.02-.5-.027-.11-.047-.216-.174-.31-.235-.38-.24-1.364-.76-1.644-.072-.18.434.267.862.422 1.082.115.153.26.328.34.5.047.116.06.235.107.356.106.294.207.622.347.897.073.14.153.287.247.413.054.073.146.107.167.227-.094.136-.1.334-.154.5-.24.757-.146 1.693.194 2.25.107.166.362.534.703.393.3-.12.234-.5.32-.835.02-.08.007-.133.048-.187v.015c.094.188.188.367.274.555.206.328.566.668.867.895.16.12.287.328.487.402v-.02h-.015c-.043-.058-.1-.086-.154-.133a3.445 3.445 0 01-.35-.4 8.76 8.76 0 01-.747-1.218c-.11-.21-.202-.436-.29-.643-.04-.08-.04-.2-.107-.24-.1.146-.247.273-.32.453-.127.288-.14.642-.188 1.01-.027.007-.014 0-.027.014-.214-.052-.287-.274-.367-.46-.2-.475-.233-1.238-.06-1.785.047-.14.247-.582.167-.716-.042-.127-.174-.2-.247-.303a2.478 2.478 0 01-.24-.427c-.16-.374-.24-.788-.414-1.162-.08-.173-.22-.354-.334-.513-.127-.18-.267-.307-.368-.52-.033-.073-.08-.194-.027-.274.014-.054.042-.075.094-.09.088-.072.335.022.422.062.247.1.455.194.662.334.094.066.195.193.315.226h.14c.214.047.455.014.655.073.355.114.675.28.962.46a5.953 5.953 0 012.085 2.286c.08.154.115.295.188.455.14.33.313.663.455.982.14.315.275.636.476.897.1.14.502.213.682.286.133.06.34.115.46.188.23.14.454.3.67.454.11.076.443.243.463.378z" fill="currentColor"/>
+                    </symbol>
+                    <symbol id="logo-postgresql" viewBox="0 0 24 24">
+                        <path d="M23.5594 14.7228a.5269.5269 0 0 0-.0563-.1191c-.139-.2632-.4768-.3418-1.0074-.2321-1.6533.3411-2.2935.1312-2.5256-.0191 1.342-2.0482 2.445-4.522 3.0411-6.8297.2714-1.0507.7982-3.5237.1222-4.7316a1.5641 1.5641 0 0 0-.1509-.235C21.6931.9086 19.8007.0248 17.5099.0005c-1.4947-.0158-2.7705.3461-3.1161.4794a9.449 9.449 0 0 0-.5159-.0816 8.044 8.044 0 0 0-1.3114-.1278c-1.1822-.0184-2.2038.2642-3.0498.8406-.8573-.3211-4.7888-1.645-7.2219.0788C.9359 2.1526.3086 3.8733.4302 6.3043c.0409.818.5069 3.334 1.2423 5.7436.4598 1.5065.9387 2.7019 1.4334 3.582.553.9942 1.1259 1.5933 1.7143 1.7895.4474.1491 1.1327.1441 1.8581-.7279.8012-.9635 1.5903-1.8258 1.9446-2.2069.4351.2355.9064.3625 1.39.3772a.0569.0569 0 0 0 .0004.0041 11.0312 11.0312 0 0 0-.2472.3054c-.3389.4302-.4094.5197-1.5002.7443-.3102.064-1.1344.2339-1.1464.8115-.0025.1224.0329.2309.0919.3268.2269.4231.9216.6097 1.015.6331 1.3345.3335 2.5044.092 3.3714-.6787-.017 2.231.0775 4.4174.3454 5.0874.2212.5529.7618 1.9045 2.4692 1.9043.2505 0 .5263-.0291.8296-.0941 1.7819-.3821 2.5557-1.1696 2.855-2.9059.1503-.8707.4016-2.8753.5388-4.1012.0169-.0703.0357-.1207.057-.1362.0007-.0005.0697-.0471.4272.0307a.3673.3673 0 0 0 .0443.0068l.2539.0223.0149.001c.8468.0384 1.9114-.1426 2.5312-.4308.6438-.2988 1.8057-1.0323 1.5951-1.6698zM2.371 11.8765c-.7435-2.4358-1.1779-4.8851-1.2123-5.5719-.1086-2.1714.4171-3.6829 1.5623-4.4927 1.8367-1.2986 4.8398-.5408 6.108-.13-.0032.0032-.0066.0061-.0098.0094-2.0238 2.044-1.9758 5.536-1.9708 5.7495-.0002.0823.0066.1989.0162.3593.0348.5873.0996 1.6804-.0735 2.9184-.1609 1.1504.1937 2.2764.9728 3.0892.0806.0841.1648.1631.2518.2374-.3468.3714-1.1004 1.1926-1.9025 2.1576-.5677.6825-.9597.5517-1.0886.5087-.3919-.1307-.813-.5871-1.2381-1.3223-.4796-.839-.9635-2.0317-1.4155-3.5126zm6.0072 5.0871c-.1711-.0428-.3271-.1132-.4322-.1772.0889-.0394.2374-.0902.4833-.1409 1.2833-.2641 1.4815-.4506 1.9143-1.0002.0992-.126.2116-.2687.3673-.4426a.3549.3549 0 0 0 .0737-.1298c.1708-.1513.2724-.1099.4369-.0417.156.0646.3078.26.3695.4752.0291.1016.0619.2945-.0452.4444-.9043 1.2658-2.2216 1.2494-3.1676 1.0128zm2.094-3.988-.0525.141c-.133.3566-.2567.6881-.3334 1.003-.6674-.0021-1.3168-.2872-1.8105-.8024-.6279-.6551-.9131-1.5664-.7825-2.5004.1828-1.3079.1153-2.4468.079-3.0586-.005-.0857-.0095-.1607-.0122-.2199.2957-.2621 1.6659-.9962 2.6429-.7724.4459.1022.7176.4057.8305.928.5846 2.7038.0774 3.8307-.3302 4.7363-.084.1866-.1633.3629-.2311.5454zm7.3637 4.5725c-.0169.1768-.0358.376-.0618.5959l-.146.4383a.3547.3547 0 0 0-.0182.1077c-.0059.4747-.054.6489-.115.8693-.0634.2292-.1353.4891-.1794 1.0575-.11 1.4143-.8782 2.2267-2.4172 2.5565-1.5155.3251-1.7843-.4968-2.0212-1.2217a6.5824 6.5824 0 0 0-.0769-.2266c-.2154-.5858-.1911-1.4119-.1574-2.5551.0165-.5612-.0249-1.9013-.3302-2.6462.0044-.2932.0106-.5909.019-.8918a.3529.3529 0 0 0-.0153-.1126 1.4927 1.4927 0 0 0-.0439-.208c-.1226-.4283-.4213-.7866-.7797-.9351-.1424-.059-.4038-.1672-.7178-.0869.067-.276.1831-.5875.309-.9249l.0529-.142c.0595-.16.134-.3257.213-.5012.4265-.9476 1.0106-2.2453.3766-5.1772-.2374-1.0981-1.0304-1.6343-2.2324-1.5098-.7207.0746-1.3799.3654-1.7088.5321a5.6716 5.6716 0 0 0-.1958.1041c.0918-1.1064.4386-3.1741 1.7357-4.4823a4.0306 4.0306 0 0 1 .3033-.276.3532.3532 0 0 0 .1447-.0644c.7524-.5706 1.6945-.8506 2.802-.8325.4091.0067.8017.0339 1.1742.081 1.939.3544 3.2439 1.4468 4.0359 2.3827.8143.9623 1.2552 1.9315 1.4312 2.4543-1.3232-.1346-2.2234.1268-2.6797.779-.9926 1.4189.543 4.1729 1.2811 5.4964.1353.2426.2522.4522.2889.5413.2403.5825.5515.9713.7787 1.2552.0696.087.1372.1714.1885.245-.4008.1155-1.1208.3825-1.0552 1.717-.0123.1563-.0423.4469-.0834.8148-.0461.2077-.0702.4603-.0994.7662zm.8905-1.6211c-.0405-.8316.2691-.9185.5967-1.0105a2.8566 2.8566 0 0 0 .135-.0406 1.202 1.202 0 0 0 .1342.103c.5703.3765 1.5823.4213 3.0068.1344-.2016.1769-.5189.3994-.9533.6011-.4098.1903-1.0957.333-1.7473.3636-.7197.0336-1.0859-.0807-1.1721-.151zm.5695-9.2712c-.0059.3508-.0542.6692-.1054 1.0017-.055.3576-.112.7274-.1264 1.1762-.0142.4368.0404.8909.0932 1.3301.1066.887.216 1.8003-.2075 2.7014a3.5272 3.5272 0 0 1-.1876-.3856c-.0527-.1276-.1669-.3326-.3251-.6162-.6156-1.1041-2.0574-3.6896-1.3193-4.7446.3795-.5427 1.3408-.5661 2.1781-.463zm.2284 7.0137a12.3762 12.3762 0 0 0-.0853-.1074l-.0355-.0444c.7262-1.1995.5842-2.3862.4578-3.4385-.0519-.4318-.1009-.8396-.0885-1.2226.0129-.4061.0666-.7543.1185-1.0911.0639-.415.1288-.8443.1109-1.3505.0134-.0531.0188-.1158.0118-.1902-.0457-.4855-.5999-1.938-1.7294-3.253-.6076-.7073-1.4896-1.4972-2.6889-2.0395.5251-.1066 1.2328-.2035 2.0244-.1859 2.0515.0456 3.6746.8135 4.8242 2.2824a.908.908 0 0 1 .0667.1002c.7231 1.3556-.2762 6.2751-2.9867 10.5405zm-8.8166-6.1162c-.025.1794-.3089.4225-.6211.4225a.5821.5821 0 0 1-.0809-.0056c-.1873-.026-.3765-.144-.5059-.3156-.0458-.0605-.1203-.178-.1055-.2844.0055-.0401.0261-.0985.0925-.1488.1182-.0894.3518-.1226.6096-.0867.3163.0441.6426.1938.6113.4186zm7.9305-.4114c.0111.0792-.049.201-.1531.3102-.0683.0717-.212.1961-.4079.2232a.5456.5456 0 0 1-.075.0052c-.2935 0-.5414-.2344-.5607-.3717-.024-.1765.2641-.3106.5611-.352.297-.0414.6111.0088.6356.1851z" fill="currentColor"/>
+                    </symbol>
+                    <symbol id="logo-salesforce" viewBox="0 0 64 64">
+                        <path d="M26.62 14.492c2.068-2.142 4.95-3.497 8.126-3.497 4.235 0 7.905 2.364 9.875 5.86 1.7-.763 3.595-1.182 5.6-1.182 7.634 0 13.8 6.23 13.8 13.913S57.82 43.5 50.2 43.5a13.84 13.84 0 0 1-2.709-.271c-1.724 3.078-5.023 5.17-8.816 5.17-1.576 0-3.078-.37-4.408-1-1.748 4.112-5.836 7.018-10.59 7.018-4.95 0-9.185-3.127-10.8-7.535a10.85 10.85 0 0 1-2.192.222C4.777 47.095 0 42.27 0 36.285a10.82 10.82 0 0 1 5.344-9.357c-.665-1.502-1.034-3.177-1.034-4.95C4.285 15.157 9.875 9.59 16.72 9.59a12.41 12.41 0 0 1 9.899 4.9" fill="#00a1e0"/>
+                    </symbol>
+                    <symbol id="logo-kafka" viewBox="0 0 24 24"><g fill="currentColor"><path d="M9.71 2.136a1.43 1.43 0 0 0-2.047 0h-.007a1.48 1.48 0 0 0-.421 1.042c0 .41.161.777.422 1.039l.007.007c.257.264.616.426 1.019.426.404 0 .766-.162 1.027-.426l.003-.007c.261-.262.421-.629.421-1.039 0-.408-.159-.777-.421-1.042H9.71zM8.683 22.295c.404 0 .766-.167 1.027-.429l.003-.008c.261-.261.421-.631.421-1.036 0-.41-.159-.778-.421-1.044H9.71a1.42 1.42 0 0 0-1.027-.432 1.4 1.4 0 0 0-1.02.432h-.007c-.26.266-.422.634-.422 1.044 0 .406.161.775.422 1.036l.007.008c.258.262.617.429 1.02.429zm7.89-4.462c.359-.096.683-.33.882-.684l.027-.052a1.47 1.47 0 0 0 .114-1.067 1.454 1.454 0 0 0-.675-.896l-.021-.014a1.425 1.425 0 0 0-1.078-.132c-.36.091-.684.335-.881.686-.2.349-.241.75-.146 1.119.099.363.33.691.675.896h.002c.346.203.737.239 1.101.144zm-6.405-7.342a2.083 2.083 0 0 0-1.485-.627c-.58 0-1.103.242-1.482.627-.378.385-.612.916-.612 1.507s.233 1.124.612 1.514a2.08 2.08 0 0 0 2.967 0c.379-.39.612-.923.612-1.514s-.233-1.122-.612-1.507zm-.835-2.51c.843.141 1.6.552 2.178 1.144h.004c.092.093.182.196.265.299l1.446-.851a3.176 3.176 0 0 1-.047-1.808 3.149 3.149 0 0 1 1.456-1.926l.025-.016a3.062 3.062 0 0 1 2.345-.306c.77.21 1.465.721 1.898 1.482v.002c.431.757.518 1.626.313 2.408a3.145 3.145 0 0 1-1.456 1.928l-.198.118h-.02a3.095 3.095 0 0 1-2.154.201 3.127 3.127 0 0 1-1.514-.944l-1.444.848a4.162 4.162 0 0 1 0 2.879l1.444.846c.413-.47.939-.789 1.514-.944a3.041 3.041 0 0 1 2.371.319l.048.023v.002a3.17 3.17 0 0 1 1.408 1.906 3.215 3.215 0 0 1-.313 2.405l-.026.053-.003-.005a3.147 3.147 0 0 1-1.867 1.436 3.096 3.096 0 0 1-2.371-.318v-.006a3.156 3.156 0 0 1-1.456-1.927 3.175 3.175 0 0 1 .047-1.805l-1.446-.848a3.905 3.905 0 0 1-.265.294l-.004.005a3.938 3.938 0 0 1-2.178 1.138v1.699a3.09 3.09 0 0 1 1.56.862l.002.004c.565.572.914 1.368.914 2.243 0 .873-.35 1.664-.914 2.239l-.002.009a3.1 3.1 0 0 1-2.21.931 3.1 3.1 0 0 1-2.206-.93h-.002v-.009a3.186 3.186 0 0 1-.916-2.239c0-.875.35-1.672.916-2.243v-.004h.002a3.1 3.1 0 0 1 1.558-.862v-1.699a3.926 3.926 0 0 1-2.176-1.138l-.006-.005a4.098 4.098 0 0 1-1.173-2.874c0-1.122.452-2.136 1.173-2.872h.006a3.947 3.947 0 0 1 2.176-1.144V6.289a3.137 3.137 0 0 1-1.558-.864h-.002v-.004a3.192 3.192 0 0 1-.916-2.243c0-.871.35-1.669.916-2.243l.002-.002A3.084 3.084 0 0 1 8.683 0c.861 0 1.641.355 2.21.932v.002h.002c.565.574.914 1.372.914 2.243 0 .876-.35 1.667-.914 2.243l-.002.005a3.142 3.142 0 0 1-1.56.864v1.692zm8.121-1.129l-.012-.019a1.452 1.452 0 0 0-.87-.668 1.43 1.43 0 0 0-1.103.146h.002c-.347.2-.58.529-.677.896-.095.365-.054.768.146 1.119l.007.009c.2.347.519.579.874.673.357.103.755.059 1.098-.144l.019-.009a1.47 1.47 0 0 0 .657-.885 1.493 1.493 0 0 0-.141-1.118"/></g></symbol>
+                    <symbol id="logo-s3" viewBox="0 0 256 256"><defs><linearGradient id="s3Grad" x1="0%" x2="100%" y1="100%" y2="0%"><stop offset="0%" stop-color="#1B660F"/><stop offset="100%" stop-color="#6CAE3E"/></linearGradient></defs><path fill="url(#s3Grad)" d="M0 0h256v256H0z"/><path fill="#FFF" d="m194.675 137.256l1.229-8.652c11.33 6.787 11.478 9.59 11.475 9.667c-.02.016-1.952 1.629-12.704-1.015m-6.218-1.728c-19.584-5.926-46.857-18.438-57.894-23.654c0-.045.013-.086.013-.131c0-4.24-3.45-7.69-7.693-7.69c-4.237 0-7.687 3.45-7.687 7.69s3.45 7.69 7.687 7.69c1.862 0 3.552-.695 4.886-1.8c12.986 6.148 40.048 18.478 59.776 24.302l-7.801 55.059q-.033.225-.032.451c0 4.848-21.463 13.754-56.532 13.754c-35.44 0-57.13-8.906-57.13-13.754q0-.22-.028-.435l-16.3-119.062c14.108 9.712 44.454 14.85 73.478 14.85c28.979 0 59.273-5.12 73.41-14.802zM48 65.528c.23-4.21 24.428-20.73 75.2-20.73c50.764 0 74.966 16.516 75.2 20.73v1.437c-2.784 9.443-34.144 19.434-75.2 19.434c-41.127 0-72.503-10.023-75.2-19.479zm156.8.07c0-11.087-31.79-27.2-81.6-27.2c-49.812 0-81.6 16.113-81.6 27.2l.3 2.414l17.754 129.676c.426 14.503 39.1 19.91 63.526 19.91c30.31 0 62.512-6.969 62.928-19.9l7.668-54.07c4.265 1.02 7.776 1.542 10.595 1.542c3.785 0 6.345-.925 7.897-2.774c1.274-1.517 1.76-3.354 1.396-5.31c-.83-4.428-6.087-9.202-16.794-15.311l7.603-53.639z"/></symbol>
+                    <symbol id="logo-tableau" viewBox="0 0 256 251"><path fill="#7099A6" d="M123.929 11.593v11.641h-20.82v7.571h20.82v23.186h8.139V30.805h21.341v-7.571h-21.341V0h-8.139z"/><path fill="#EB912C" d="M55.884 41.121v16.893H24.369v10.599h31.515v34.307h11.688V68.613H99.56V58.014H67.572V24.228H55.884z"/><path fill="#59879B" d="M187.953 41.121v16.893h-31.515v11.12h31.515v33.786h12.161V69.134h31.514v-11.12h-31.514V24.228h-12.161z"/><path fill="#E8762C" d="M120.901 98.661v18.928H85.837v14.101h35.064v37.855h14.196V131.69h35.063v-14.101h-35.063V79.733h-14.196z"/><path fill="#5B6591" d="M224.01 108.219v11.878h-21.341v9.605h21.341v23.707h10.647v-23.707h21.341v-9.605h-21.341V96.39H224.01z"/><path fill="#7099A6" d="M20.821 109.26v11.357H0v8.044h20.821v22.714h8.138v-22.714l21.341-.757v-7.287H28.959V97.904h-8.138z"/><path fill="#C72035" d="M55.884 162.731v16.893H24.369v11.12h31.515v33.786h12.161v-33.786H99.56v-11.12H68.045v-33.786H55.884z"/><path fill="#1F447E" d="M187.953 162.731v16.893h-31.515v10.6h31.515v34.306h12.161v-34.307h31.514v-10.599h-31.514v-33.786h-12.161z"/><path fill="#5B6591" d="M123.404 205.692v11.831h-21.34v9.605h21.34v23.707h10.648v-23.707h21.34v-9.605h-21.34v-23.706h-10.648z"/></symbol>
+                    <symbol id="logo-aws" viewBox="0 0 24 24"><path fill="currentColor" d="M6.763 10.036q.002.446.088.71c.064.176.144.368.256.576c.04.063.056.127.056.183q.002.12-.152.24l-.503.335a.4.4 0 0 1-.208.072q-.12-.002-.239-.112a2.5 2.5 0 0 1-.287-.375a6 6 0 0 1-.248-.471q-.934 1.101-2.347 1.101c-.67 0-1.205-.191-1.596-.574q-.588-.575-.59-1.533c0-.678.239-1.23.726-1.644c.487-.415 1.133-.623 1.955-.623c.272 0 .551.024.846.064c.296.04.6.104.918.176v-.583q-.001-.909-.375-1.277c-.255-.248-.686-.367-1.3-.367c-.28 0-.568.031-.863.103q-.443.106-.862.272a2 2 0 0 1-.28.104a.5.5 0 0 1-.127.023q-.168.002-.168-.247v-.391c0-.128.016-.224.056-.28a.6.6 0 0 1 .224-.167a4.6 4.6 0 0 1 1.005-.36a4.8 4.8 0 0 1 1.246-.151c.95 0 1.644.216 2.091.647q.66.645.662 1.963v2.586zm-3.24 1.214c.263 0 .534-.048.822-.144a1.8 1.8 0 0 0 .758-.51a1.3 1.3 0 0 0 .272-.512c.047-.191.08-.423.08-.694v-.335a7 7 0 0 0-.735-.136a6 6 0 0 0-.75-.048c-.535 0-.926.104-1.19.32c-.263.215-.39.518-.39.917c0 .375.095.655.295.846c.191.2.47.296.838.296m6.41.862c-.144 0-.24-.024-.304-.08c-.064-.048-.12-.16-.168-.311L7.586 5.55a1.4 1.4 0 0 1-.072-.32c0-.128.064-.2.191-.2h.783q.227-.001.31.08c.065.048.113.16.16.312l1.342 5.284l1.245-5.284q.058-.24.151-.312a.55.55 0 0 1 .32-.08h.638c.152 0 .256.025.32.08c.063.048.12.16.151.312l1.261 5.348l1.381-5.348q.074-.24.16-.312a.52.52 0 0 1 .311-.08h.743c.127 0 .2.065.2.2c0 .04-.009.08-.017.128a1 1 0 0 1-.056.2l-1.923 6.17q-.072.24-.168.311a.5.5 0 0 1-.303.08h-.687c-.151 0-.255-.024-.32-.08c-.063-.056-.119-.16-.15-.32l-1.238-5.148l-1.23 5.14c-.04.16-.087.264-.15.32c-.065.056-.177.08-.32.08zm10.256.215c-.415 0-.83-.048-1.229-.143c-.399-.096-.71-.2-.918-.32c-.128-.071-.215-.151-.247-.223a.6.6 0 0 1-.048-.224v-.407c0-.167.064-.247.183-.247q.072 0 .144.024c.048.016.12.048.2.08q.408.181.878.279c.319.064.63.096.95.096c.502 0 .894-.088 1.165-.264a.86.86 0 0 0 .415-.758a.78.78 0 0 0-.215-.559c-.144-.151-.416-.287-.807-.415l-1.157-.36c-.583-.183-1.014-.454-1.277-.813a1.9 1.9 0 0 1-.4-1.158q0-.502.216-.886c.144-.255.335-.479.575-.654c.24-.184.51-.32.83-.415c.32-.096.655-.136 1.006-.136c.175 0 .359.008.535.032c.183.024.35.056.518.088q.24.058.455.127q.216.072.336.144a.7.7 0 0 1 .24.2a.43.43 0 0 1 .071.263v.375q-.002.254-.184.256a.8.8 0 0 1-.303-.096a3.65 3.65 0 0 0-1.532-.311c-.455 0-.815.071-1.062.223s-.375.383-.375.71c0 .224.08.416.24.567c.159.152.454.304.877.44l1.134.358c.574.184.99.44 1.237.767s.367.702.367 1.117c0 .343-.072.655-.207.926a2.2 2.2 0 0 1-.583.703c-.248.2-.543.343-.886.447c-.36.111-.734.167-1.142.167m1.509 3.88c-2.626 1.94-6.442 2.969-9.722 2.969c-4.598 0-8.74-1.7-11.87-4.526c-.247-.223-.024-.527.272-.351c3.384 1.963 7.559 3.153 11.877 3.153c2.914 0 6.114-.607 9.06-1.852c.439-.2.814.287.383.607m1.094-1.246c-.336-.43-2.22-.207-3.074-.103c-.255.032-.295-.192-.063-.36c1.5-1.053 3.967-.75 4.254-.399c.287.36-.08 2.826-1.485 4.007c-.215.184-.423.088-.327-.151c.32-.79 1.03-2.57.695-2.994"/></symbol>
+                    <symbol id="logo-spark" viewBox="0 0 24 24"><g fill="currentColor"><path d="M10.812 0c-.425.013-.845.215-1.196.605a3.593 3.593 0 00-.493.722c-.355.667-.425 1.415-.556 2.143a551.9 551.9 0 00-.726 4.087c-.027.16-.096.227-.244.273C5.83 8.386 4.06 8.94 2.3 9.514c-.387.125-.773.289-1.114.506-1.042.665-1.196 1.753-.415 2.71.346.422.79.715 1.284.936 1.1.49 2.202.976 3.3 1.47.019.01.036.013.053.019h-.004l1.306.535c0 .023.002.045 0 .073-.2 2.03-.39 4.063-.58 6.095-.04.419-.012.831.134 1.23.317.87 1.065 1.148 1.881.701.372-.204.666-.497.937-.818 1.372-1.623 2.746-3.244 4.113-4.872.111-.133.205-.15.363-.098.349.117.697.231 1.045.347h.001c.02.012.045.02.073.03l.142.042c1.248.416 2.68.775 3.929 1.19.4.132.622.164 1.045.098.311-.048.592-.062.828-.236.602-.33.995-.957.988-1.682-.005-.427-.154-.813-.35-1.186-.82-1.556-1.637-3.113-2.461-4.666-.078-.148-.076-.243.037-.375 1.381-1.615 2.756-3.236 4.133-4.855.272-.32.513-.658.653-1.058.308-.878-.09-1.57-1-1.741a2.783 2.783 0 00-1.235.069c-1.974.521-3.947 1.041-5.918 1.57-.175.047-.26.015-.355-.144a353.08 353.08 0 00-2.421-4.018 4.61 4.61 0 00-.652-.849c-.371-.37-.802-.549-1.227-.536zm.172 3.703a.592.592 0 01.189.211c.87 1.446 1.742 2.89 2.609 4.338.07.118.135.16.277.121 1.525-.41 3.052-.813 4.579-1.217.367-.098.735-.193 1.103-.289a.399.399 0 01-.1.2c-1.259 1.48-2.516 2.962-3.779 4.438-.11.13-.12.22-.04.37.937 1.803 1.768 3.309 2.498 4.76l-3.696-1.019c-.538-.18-1.077-.358-1.615-.539-.163-.055-.25-.03-.36.1-1.248 1.488-2.504 2.97-3.759 4.454a.398.398 0 01-.18.132c.035-.378.068-.757.104-1.136.149-1.572.297-3.144.451-4.716-.03-.318.117-.405-.322-.545-1.493-.593-3.346-1.321-4.816-1.905a.595.595 0 01.24-.134c1.797-.57 3.595-1.14 5.394-1.705.127-.04.199-.092.211-.233.013-.148.05-.294.076-.441.241-1.363.483-2.726.726-4.088.068-.386.14-.771.21-1.157z"/></g></symbol>
+                    <symbol id="logo-openai" viewBox="0 0 512 126"><g fill="currentColor"><path d="M365.131 49.074c-7.537 0-12.917 2.575-15.557 7.45l-1.42 2.64v-8.819H335.89v53.61h12.901V72.06c0-7.62 4.142-11.991 11.356-11.991c6.88 0 10.825 4.256 10.825 11.674v32.211h12.907V69.442c0-12.764-7.007-20.368-18.747-20.368m-62.565 0c-15.224 0-24.652 9.5-24.652 24.789v7.527c0 14.703 9.538 23.835 24.893 23.835c10.271 0 17.47-3.763 22-11.504l-7.998-4.602c-3.347 4.465-8.694 7.231-13.997 7.231c-7.773 0-12.413-4.798-12.413-12.84v-2.131h36.008v-8.891c0-14.243-9.352-23.414-23.83-23.414zm12.1 23.638h-24.311v-1.287c0-8.825 4.333-13.695 12.2-13.695c7.576 0 12.101 4.798 12.101 12.84zM512 41.52V31.265h-44.625V41.52h15.646v52.157h-15.646v10.255H512V93.677h-15.651V41.52zM173.638 29.786c-19.93 0-32.32 12.419-32.32 32.42v10.813c0 19.995 12.385 32.42 32.32 32.42s32.321-12.425 32.321-32.42V62.205c-.005-20.022-12.408-32.42-32.321-32.42m18.987 43.973c0 13.279-6.919 20.893-18.987 20.893s-18.982-7.614-18.982-20.893V61.46c0-13.279 6.925-20.893 18.988-20.893S192.63 48.18 192.63 61.46zm53.856-24.685c-6.771 0-12.633 2.805-15.69 7.5l-1.386 2.136v-8.365h-12.27V122.4h12.906V96.3l1.38 2.049c2.904 4.306 8.574 6.875 15.17 6.875c11.125 0 22.35-7.27 22.35-23.518v-9.115c0-11.707-6.919-23.518-22.46-23.518m9.554 32.003c0 8.64-5.04 14.008-13.148 14.008c-7.56 0-12.835-5.675-12.835-13.794v-8.064c0-8.217 5.319-14.002 12.945-14.002c8.047 0 13.048 5.363 13.048 14.002zM419.54 31.27l-26.037 72.684h13.109l4.985-15.58h29.932l.05.154l4.93 15.426h13.104l-26.082-72.69zm-4.744 46.855l11.745-36.748l11.625 36.748zM116.085 51.561a31.37 31.37 0 0 0-2.695-25.774a31.77 31.77 0 0 0-34.184-15.224A31.4 31.4 0 0 0 55.536.001a31.74 31.74 0 0 0-30.278 21.99A31.4 31.4 0 0 0 4.282 37.213a31.77 31.77 0 0 0 3.906 37.218a31.4 31.4 0 0 0 2.695 25.748a31.77 31.77 0 0 0 34.21 15.256a31.4 31.4 0 0 0 23.644 10.562a31.74 31.74 0 0 0 30.278-21.99a31.4 31.4 0 0 0 20.97-15.223a31.73 31.73 0 0 0-3.9-37.224m-47.348 66.22a23.52 23.52 0 0 1-15.108-5.478c.186-.104.548-.285.756-.422l25.09-14.484a4.07 4.07 0 0 0 2.06-3.567V58.453l10.6 6.119a.37.37 0 0 1 .208.296v29.28c0 13.041-10.564 23.618-23.606 23.633M18.015 96.12a23.56 23.56 0 0 1-2.82-15.821c.185.115.514.312.744.443l25.096 14.49a4.08 4.08 0 0 0 4.12 0L75.77 77.528v12.238a.37.37 0 0 1-.148.328L50.26 104.732c-11.292 6.502-25.716 2.637-32.245-8.64zm-6.573-54.782a23.5 23.5 0 0 1 12.287-10.354v29.823a4.08 4.08 0 0 0 2.06 3.567l30.623 17.683l-10.639 6.141a.37.37 0 0 1-.356.033L20.059 73.589c-11.282-6.527-15.148-20.957-8.64-32.25zm87.102 20.27L67.92 43.924l10.59-6.125a.38.38 0 0 1 .355-.033l25.359 14.643a23.61 23.61 0 0 1-3.649 42.598V65.191a4.08 4.08 0 0 0-2.049-3.583zM109.1 45.721a30 30 0 0 0-.745-.444L83.26 30.788a4.08 4.08 0 0 0-4.12 0L48.517 48.466V36.233a.4.4 0 0 1 .154-.328l25.358-14.638a23.61 23.61 0 0 1 35.06 24.46zM42.738 67.546l-10.605-6.119a.4.4 0 0 1-.203-.295V31.85a23.605 23.605 0 0 1 38.714-18.155c-.186.105-.52.285-.756.422l-25.09 14.484a4.08 4.08 0 0 0-2.06 3.567zm5.758-12.418l13.64-7.878l13.635 7.878v15.744l-13.64 7.877l-13.64-7.877z"/></g></symbol>
+
+                    <!-- Snowflake line-art icons -->
+                    <symbol id="i-sf" viewBox="0 0 32 32">
+                        <line x1="16" y1="4" x2="16" y2="28" stroke="currentColor" stroke-width="2"/>
+                        <line x1="4" y1="16" x2="28" y2="16" stroke="currentColor" stroke-width="2"/>
+                        <line x1="7" y1="7" x2="25" y2="25" stroke="currentColor" stroke-width="2"/>
+                        <line x1="25" y1="7" x2="7" y2="25" stroke="currentColor" stroke-width="2"/>
+                        <circle cx="16" cy="16" r="3" fill="currentColor"/>
+                    </symbol>
+                    <!-- Official Snowflake "bug" (reverse) -->
+                    <symbol id="logo-snowflake-bug" viewBox="0 0 146.36 139.16">
+                        <path fill="currentColor" fill-rule="evenodd" d="M134.81,60.1l-16.47,9.49L134.81,79a8.65,8.65,0,1,1-8.67,15l-29.51-17a8.68,8.68,0,0,1-4.33-7.75,8.48,8.48,0,0,1,.31-2,8.68,8.68,0,0,1,4-5.19l29.51-16.94A8.69,8.69,0,0,1,138,48.31,8.58,8.58,0,0,1,134.81,60.1Zm-15.59,46L89.72,89.13a8.72,8.72,0,0,0-13.06,7.48v33.9a8.69,8.69,0,0,0,17.37,0v-19L110.54,121a8.66,8.66,0,1,0,8.68-15Zm-34-33.16L72.92,85.09a2.44,2.44,0,0,1-1.54.65H67.77a2.51,2.51,0,0,1-1.54-.65L54,72.9a2.45,2.45,0,0,1-.64-1.52v-3.6A2.5,2.5,0,0,1,54,66.25L66.23,54.06a2.5,2.5,0,0,1,1.54-.64h3.61a2.45,2.45,0,0,1,1.54.64L85.18,66.25a2.49,2.49,0,0,1,.63,1.53v3.6A2.44,2.44,0,0,1,85.18,72.9Zm-9.8-3.38A2.59,2.59,0,0,0,74.73,68l-3.55-3.51a2.51,2.51,0,0,0-1.54-.64h-.13a2.46,2.46,0,0,0-1.53.64L64.43,68a2.51,2.51,0,0,0-.63,1.55v.13a2.41,2.41,0,0,0,.63,1.52L68,74.7a2.48,2.48,0,0,0,1.53.64h.13a2.51,2.51,0,0,0,1.54-.64l3.55-3.53a2.49,2.49,0,0,0,.65-1.52ZM19.93,33.08,49.44,50a8.73,8.73,0,0,0,13.07-7.49V8.64a8.69,8.69,0,0,0-17.37,0v19l-16.53-9.5a8.65,8.65,0,1,0-8.68,15ZM84.69,51.16a8.64,8.64,0,0,0,5-1.13l29.5-17a8.65,8.65,0,1,0-8.68-15L94,27.61v-19a8.69,8.69,0,0,0-17.37,0v33.9A8.66,8.66,0,0,0,84.69,51.16ZM54.48,88a8.58,8.58,0,0,0-5,1.13L19.93,106.06a8.66,8.66,0,1,0,8.68,15l16.53-9.49v19a8.69,8.69,0,0,0,17.37,0V96.61A8.65,8.65,0,0,0,54.48,88Zm-8-15.87a8.61,8.61,0,0,0-4-10L13,45.14A8.69,8.69,0,0,0,1.17,48.31,8.59,8.59,0,0,0,4.35,60.1l16.47,9.49L4.35,79A8.65,8.65,0,1,0,13,94l29.48-17A8.59,8.59,0,0,0,46.47,72.13Zm93.15-56.22H138.3v1.63h1.32c.61,0,1-.28,1-.8S140.26,15.91,139.62,15.91Zm-2.94-1.5h3c1.62,0,2.7.89,2.7,2.27a2.16,2.16,0,0,1-1.08,1.9l1.17,1.68v.34h-1.69L139.62,19H138.3V20.6h-1.62Zm8.3,3.22a5.48,5.48,0,0,0-5.58-5.83c-3.31,0-5.51,2.39-5.51,5.83,0,3.28,2.2,5.82,5.51,5.82A5.47,5.47,0,0,0,145,17.63Zm1.38,0c0,3.89-2.6,7.14-7,7.14s-6.89-3.28-6.89-7.14,2.57-7.14,6.89-7.14S146.36,13.73,146.36,17.63Z"/>
+                    </symbol>
+                    <symbol id="i-db" viewBox="0 0 32 32"><ellipse cx="16" cy="8" rx="12" ry="4" class="si"/><path d="M4 8v16c0 2.2 5.4 4 12 4s12-1.8 12-4V8" class="si"/><ellipse cx="16" cy="16" rx="12" ry="4" class="si" opacity=".4"/></symbol>
+                    <symbol id="i-pipe" viewBox="0 0 32 32"><rect x="2" y="10" width="12" height="12" rx="3" class="si"/><rect x="18" y="10" width="12" height="12" rx="3" class="si"/><line x1="14" y1="16" x2="18" y2="16" class="si"/><polyline points="16,13 18,16 16,19" class="si"/></symbol>
+                    <symbol id="i-dyn" viewBox="0 0 32 32"><rect x="4" y="4" width="24" height="24" rx="4" class="si"/><path d="M8 12h16M8 20h16" class="si" opacity=".5"/><path d="M12 8v16" class="si" opacity=".3"/><circle cx="22" cy="8" r="3" fill="#29B5E8" stroke="none"/><path d="M21 8l1 1 2-2" stroke="white" stroke-width="1" fill="none"/></symbol>
+                    <symbol id="i-spk" viewBox="0 0 32 32"><path d="M6 16L16 6l10 10-10 10z" class="si"/><circle cx="16" cy="16" r="4" class="si"/><path d="M16 6v4M16 22v4M6 16h4M22 16h4" class="si" stroke-width="1"/></symbol>
+                    <symbol id="i-ml" viewBox="0 0 32 32"><circle cx="8" cy="8" r="3" class="si"/><circle cx="24" cy="8" r="3" class="si"/><circle cx="8" cy="24" r="3" class="si"/><circle cx="24" cy="24" r="3" class="si"/><circle cx="16" cy="16" r="4" class="si" stroke-width="2"/><line x1="11" y1="8" x2="12" y2="13" class="si"/><line x1="21" y1="8" x2="20" y2="13" class="si"/><line x1="11" y1="24" x2="12" y2="19" class="si"/><line x1="21" y1="24" x2="20" y2="19" class="si"/></symbol>
+                    <symbol id="i-brain" viewBox="0 0 32 32"><circle cx="16" cy="12" r="8" class="si"/><path d="M10 12c0-3.3 2.7-6 6-6s6 2.7 6 6" class="si"/><path d="M12 14c2 2 4 2 8 0" class="si" opacity=".5"/><line x1="16" y1="20" x2="16" y2="28" class="si"/><line x1="12" y1="28" x2="20" y2="28" class="si"/></symbol>
+                    <symbol id="i-doc" viewBox="0 0 32 32"><path d="M8 4h10l6 6v18H8V4z" class="si"/><polyline points="18,4 18,10 24,10" class="si"/><line x1="12" y1="16" x2="20" y2="16" class="si" opacity=".5"/><line x1="12" y1="20" x2="20" y2="20" class="si" opacity=".5"/><circle cx="22" cy="22" r="5" fill="#29B5E8" stroke="none"/><path d="M20 22l1.5 1.5L24 20" stroke="white" stroke-width="1.2" fill="none"/></symbol>
+                    <symbol id="i-hor" viewBox="0 0 32 32"><path d="M16 4L4 10v8c0 6.6 5.1 12.8 12 14 6.9-1.2 12-7.4 12-14v-8L16 4z" class="si"/><polyline points="11,16 15,20 22,12" class="si"/></symbol>
+                    <symbol id="i-ice" viewBox="0 0 32 32"><path d="M6 10h20v16H6z" class="si" rx="2"/><path d="M6 10l10-6 10 6" class="si"/><line x1="6" y1="18" x2="26" y2="18" class="si" opacity=".3"/><path d="M12 10v16M20 10v16" class="si" opacity=".2"/></symbol>
+                    <symbol id="i-stl" viewBox="0 0 32 32"><rect x="4" y="4" width="24" height="24" rx="4" class="si"/><path d="M16 8l6 10H10z" class="si"/><path d="M16 12l3 6h-6z" fill="#29B5E8" opacity=".3" stroke="none"/></symbol>
+                    <symbol id="i-chart" viewBox="0 0 32 32"><rect x="4" y="18" width="5" height="10" rx="1" class="si"/><rect x="13" y="12" width="5" height="16" rx="1" class="si"/><rect x="22" y="6" width="5" height="22" rx="1" class="si"/></symbol>
+                    <symbol id="i-share" viewBox="0 0 32 32"><circle cx="8" cy="16" r="4" class="si"/><circle cx="24" cy="8" r="4" class="si"/><circle cx="24" cy="24" r="4" class="si"/><line x1="12" y1="14" x2="20" y2="10" class="si"/><line x1="12" y1="18" x2="20" y2="22" class="si"/></symbol>
+                    <symbol id="i-heart" viewBox="0 0 32 32"><path d="M16 28S4 20 4 12c0-4 3-7 7-7 2.5 0 4.5 1.5 5 3 .5-1.5 2.5-3 5-3 4 0 7 3 7 7 0 8-12 16-12 16z" class="si"/><path d="M8 14l4 0 2-4 3 8 2-3 3 0" class="si" stroke-width="1.2"/></symbol>
+                    <symbol id="i-factory" viewBox="0 0 32 32"><path d="M4 28V16l8 4V16l8 4V16l4 0V8h4v20H4z" class="si"/></symbol>
+                    <symbol id="i-agent" viewBox="0 0 32 32"><circle cx="16" cy="10" r="6" class="si"/><path d="M6 28c0-5.5 4.5-10 10-10s10 4.5 10 10" class="si"/><circle cx="16" cy="10" r="2" fill="#29B5E8" stroke="none"/></symbol>
+                    <symbol id="i-cloud" viewBox="0 0 32 32"><path d="M8 22c-2.2 0-4-1.8-4-4 0-2 1.5-3.7 3.5-4 .3-3 2.8-5 5.5-5 2.3 0 4.3 1.4 5.1 3.4C19 12.2 20 12 21 12c3.3 0 6 2.7 6 6s-2.7 6-6 6H8z" class="si"/></symbol>
+                    <symbol id="i-stream" viewBox="0 0 32 32"><path d="M4 8c4 4 8-4 12 0s8-4 12 0" class="si"/><path d="M4 16c4 4 8-4 12 0s8-4 12 0" class="si"/><path d="M4 24c4 4 8-4 12 0s8-4 12 0" class="si"/></symbol>
+                </defs>
+
+                <!-- ====== LAYER 1: DATA SOURCES (same as current) ====== -->
+                <g class="pl" data-l="1">
+                    <rect x="16" y="16" width="300" height="888" class="lb" fill="rgba(245,158,11,.04)" stroke="rgba(245,158,11,.15)" stroke-width="1.5"/>
+                    <text x="30" y="40" font-family="Inter" font-size="10" font-weight="700" fill="#d97706" letter-spacing=".1em">DATA SOURCES</text>
+                    <text x="30" y="64" font-family="Inter" font-size="8" fill="var(--t3)" font-weight="600">RELATIONAL DATABASES</text>
+                    <g class="ng" data-t="SQL Server" data-d="OLTP manufacturing operations"><rect x="30" y="74" width="130" height="50" class="nr" fill="var(--card)" stroke="var(--bdr)"/><rect x="30" y="74" width="130" height="3" rx="2" fill="#CC2927"/><use href="#logo-sqlserver" x="40" y="84" width="18" height="18"/><text x="66" y="96" font-size="10" class="nt">SQL Server</text><text x="66" y="110" font-size="7" class="ns">OLTP / Mfg</text></g>
+                    <g class="ng" data-t="MySQL" data-d="Clinical & operational data"><rect x="172" y="74" width="130" height="50" class="nr" fill="var(--card)" stroke="var(--bdr)"/><rect x="172" y="74" width="130" height="3" rx="2" fill="#00758F"/><use href="#logo-mysql" x="182" y="84" width="18" height="18" style="color:#00758F"/><text x="208" y="96" font-size="10" class="nt">MySQL</text><text x="208" y="110" font-size="7" class="ns">Clinical</text></g>
+                    <g class="ng" data-t="Oracle" data-d="Enterprise systems"><rect x="30" y="134" width="130" height="50" class="nr" fill="var(--card)" stroke="var(--bdr)"/><rect x="30" y="134" width="130" height="3" rx="2" fill="#F80000"/><use href="#logo-oracle" x="40" y="144" width="18" height="18"/><text x="66" y="156" font-size="10" class="nt">Oracle</text><text x="66" y="170" font-size="7" class="ns">Enterprise</text></g>
+                    <g class="ng" data-t="PostgreSQL" data-d="Modern workloads"><rect x="172" y="134" width="130" height="50" class="nr" fill="var(--card)" stroke="var(--bdr)"/><rect x="172" y="134" width="130" height="3" rx="2" fill="#336791"/><use href="#logo-postgresql" x="182" y="144" width="18" height="18" style="color:#336791"/><text x="208" y="156" font-size="10" class="nt">PostgreSQL</text><text x="208" y="170" font-size="7" class="ns">Modern</text></g>
+                    <text x="30" y="210" font-family="Inter" font-size="8" fill="var(--t3)" font-weight="600">MANUFACTURING</text>
+                    <g class="ng" data-t="Manufacturing Site" data-d="~75TB/day. Equipment telemetry, QC, testing."><rect x="30" y="220" width="272" height="55" class="nr" fill="var(--card)" stroke="var(--bdr)"/><rect x="30" y="220" width="272" height="3" rx="2" fill="#059669"/><use href="#i-factory" x="40" y="230" width="24" height="24" stroke="#059669"/><text x="72" y="248" font-size="10" class="nt">Manufacturing Site Systems</text><text x="72" y="262" font-size="8" class="ns">~75TB/day raw data</text><circle cx="286" cy="234" r="4" fill="#22d3ee" class="rp"/></g>
+                    <text x="30" y="300" font-family="Inter" font-size="8" fill="var(--t3)" font-weight="600">CLINICAL</text>
+                    <g class="ng" data-t="Wearable Device ECG" data-d="Continuous cardiac monitoring. Arrhythmia detection. 99%+ accuracy."><rect x="30" y="310" width="272" height="55" class="nr" fill="var(--card)" stroke="var(--bdr)"/><rect x="30" y="310" width="272" height="3" rx="2" fill="#dc2626"/><use href="#i-heart" x="40" y="320" width="24" height="24" stroke="#dc2626"/><text x="72" y="338" font-size="10" class="nt">ECG Monitoring & Cardiac</text><text x="72" y="352" font-size="8" class="ns">wearable device — continuous monitoring</text><circle cx="286" cy="324" r="4" fill="#22d3ee" class="rp"/></g>
+                    <text x="30" y="390" font-family="Inter" font-size="8" fill="var(--t3)" font-weight="600">REVENUE & CRM</text>
+                    <g class="ng" data-t="Billing Platform + Salesforce" data-d="Revenue cycle management + CRM data"><rect x="30" y="400" width="272" height="50" class="nr" fill="var(--card)" stroke="var(--bdr)"/><rect x="30" y="400" width="272" height="3" rx="2" fill="#16a34a"/><use href="#logo-salesforce" x="44" y="412" width="18" height="18"/><text x="70" y="428" font-size="10" class="nt">💰 Billing Platform + Salesforce</text><text x="70" y="442" font-size="8" class="ns">RCM + CRM unified</text>
+                        <g class="insider">
+                            <rect x="214" y="406" width="80" height="16" rx="8" fill="rgba(245,158,11,.18)" stroke="rgba(245,158,11,.35)"/>
+                            <text x="254" y="418" text-anchor="middle" font-family="Inter" font-size="8" fill="#fbbf24" font-weight="700">IN PURSUIT</text>
+                            <text x="70" y="458" font-family="Inter" font-size="8" fill="#fbbf24" font-weight="700">Internal details removed</text>
+                        </g>
+                    </g>
+                    <text x="30" y="476" font-family="Inter" font-size="8" fill="var(--t3)" font-weight="600">MEDICAL DOCUMENTS</text>
+                    <g class="ng" data-t="Clinical Documents" data-d="Medical docs, claims, prescriptions, lab reports"><rect x="30" y="486" width="272" height="50" class="nr" fill="var(--card)" stroke="var(--bdr)"/><rect x="30" y="486" width="272" height="3" rx="2" fill="#8b5cf6"/><use href="#i-doc" x="40" y="494" width="24" height="24" stroke="#8b5cf6"/><text x="72" y="514" font-size="10" class="nt">Medical Docs & Claims</text><text x="72" y="528" font-size="8" class="ns">Unstructured clinical data</text></g>
+                    <text x="30" y="562" font-family="Inter" font-size="8" fill="var(--t3)" font-weight="600">SECURITY</text>
+                    <g class="ng" data-t="Vulnerability Scanners" data-d="Cybersecurity data feeds — Internal-onlyuse case in pursuit"><rect x="30" y="572" width="272" height="46" class="nr" fill="var(--card)" stroke="var(--bdr)"/><rect x="30" y="572" width="272" height="3" rx="2" fill="#7c3aed"/><use href="#p-horizon" x="36" y="572" width="36" height="36"/><text x="82" y="598" font-size="10" class="nt">Vulnerability & Security Data</text>
+                        <g class="insider">
+                            <rect x="214" y="578" width="80" height="16" rx="8" fill="rgba(245,158,11,.18)" stroke="rgba(245,158,11,.35)"/>
+                            <text x="254" y="590" text-anchor="middle" font-family="Inter" font-size="8" fill="#fbbf24" font-weight="700">IN PURSUIT</text>
+                            <text x="82" y="612" font-family="Inter" font-size="8" fill="#fbbf24" font-weight="700">Internal details removed</text>
+                        </g>
+                    </g>
+                </g>
+
+                <!-- ====== LAYER 2: NATIVE INGESTION ====== -->
+                <g class="pl" data-l="2">
+                    <rect x="336" y="16" width="230" height="888" class="lb" fill="rgba(41,181,232,.04)" stroke="rgba(41,181,232,.12)" stroke-width="1.5"/>
+                    <text x="352" y="40" font-family="Inter" font-size="10" font-weight="700" fill="#29B5E8" letter-spacing=".1em">NATIVE INGESTION</text>
+
+                    <g class="ng" data-t="Snowpipe Streaming" data-d="Serverless continuous ingest. Auto-scaling. Near real-time."><rect x="352" y="68" width="198" height="70" class="nr" fill="var(--card)" stroke="rgba(41,181,232,.25)"/><rect x="352" y="68" width="198" height="3" rx="2" fill="#29B5E8"/><use href="#p-pipe" x="356" y="70" width="52" height="52"/><text x="420" y="98" font-size="11" font-weight="600" fill="#29B5E8" font-family="Inter">Snowpipe Streaming</text><text x="420" y="114" font-size="8" class="ns">Serverless continuous ingest</text><circle cx="536" cy="82" r="4" fill="#22d3ee" class="rp"/></g>
+
+                    <g class="ng" data-t="Snowflake Connector" data-d="Native connectors for Kafka, S3, databases. No external ETL needed."><rect x="352" y="154" width="198" height="70" class="nr" fill="var(--card)" stroke="rgba(41,181,232,.25)"/><rect x="352" y="154" width="198" height="3" rx="2" fill="#29B5E8"/><use href="#i-sf" x="360" y="162" width="36" height="36" style="color:#29B5E8"/><text x="408" y="184" font-size="11" font-weight="600" fill="#29B5E8" font-family="Inter">Native Connectors</text><text x="408" y="200" font-size="8" class="ns">Kafka, S3, DB replication</text><use href="#logo-kafka" x="508" y="198" width="16" height="16" style="color:rgba(226,232,240,.92)"/><use href="#logo-s3" x="528" y="198" width="16" height="16"/></g>
+
+                    <g class="ng" data-t="AI_Extract" data-d="AI-driven extraction from medical docs, claims, prescriptions. Replaces manual processing."><rect x="352" y="240" width="198" height="75" class="nr" fill="var(--card)" stroke="rgba(41,181,232,.25)"/><rect x="352" y="240" width="198" height="3" rx="2" fill="#29B5E8"/><use href="#p-docai" x="356" y="244" width="52" height="52"/><text x="420" y="270" font-size="11" font-weight="600" fill="#29B5E8" font-family="Inter">AI_Extract</text><text x="420" y="286" font-size="8" class="ns">Medical doc extraction</text><text x="420" y="300" font-size="7" fill="#10b981" font-family="Inter" font-weight="600">NEW — Phase 1</text>
+                        <g class="insider">
+                            <rect x="484" y="246" width="58" height="16" rx="8" fill="rgba(59,130,246,.16)" stroke="rgba(59,130,246,.35)"/>
+                            <text x="513" y="258" text-anchor="middle" font-family="Inter" font-size="8" fill="#60a5fa" font-weight="700">FY26</text>
+                            </g>
+                    </g>
+
+                    <g class="ng" data-t="Snowpark Ingestion" data-d="Replace Apache Spark. Native Python/Scala/Java. 50% faster than managed Spark. reference customer ref: 100M records in 4 min."><rect x="352" y="332" width="198" height="75" class="nr" fill="var(--card)" stroke="rgba(41,181,232,.25)"/><rect x="352" y="332" width="198" height="3" rx="2" fill="#29B5E8"/><use href="#p-snowpark" x="356" y="336" width="52" height="52"/><text x="420" y="362" font-size="11" font-weight="600" fill="#29B5E8" font-family="Inter">Snowpark</text><text x="420" y="378" font-size="8" class="ns">Replaces Apache Spark</text><use href="#logo-spark" x="530" y="368" width="16" height="16" style="color:#f59e0b"/><text x="420" y="392" font-size="7" fill="#10b981" font-family="Inter" font-weight="600">50% FASTER — Phase 1</text>
+                        <g class="insider">
+                            <rect x="484" y="338" width="58" height="16" rx="8" fill="rgba(59,130,246,.16)" stroke="rgba(59,130,246,.35)"/>
+                            <text x="513" y="350" text-anchor="middle" font-family="Inter" font-size="8" fill="#60a5fa" font-weight="700">FY26</text>
+                            </g>
+                    </g>
+
+                    <text x="352" y="432" font-family="Inter" font-size="8" fill="var(--t3)" font-weight="600">CONSOLIDATION</text>
+                    <text x="352" y="452" font-family="Inter" font-size="8" fill="var(--t2)" font-weight="500">See “Replaces” in Snowflake panel</text>
+                </g>
+
+                <!-- ====== LAYER 3: SNOWFLAKE AI DATA CLOUD ====== -->
+                <g class="pl" data-l="3">
+                    <rect x="586" y="16" width="560" height="888" class="lb" fill="rgba(41,181,232,.06)" stroke="rgba(41,181,232,.2)" stroke-width="1.5"/>
+                    <rect x="602" y="30" width="528" height="36" rx="10" fill="#29B5E8"/>
+                    <use href="#logo-snowflake-bug" x="612" y="31" width="30" height="30" style="color:white"/><text x="652" y="54" font-family="Inter" font-size="14" font-weight="700" fill="white">Snowflake AI Data Cloud</text>
+                    <text x="920" y="54" font-family="Inter" font-size="10" fill="rgba(255,255,255,.7)">Fully Managed · Cross-Cloud · Governed</text>
+
+                    <!-- Dynamic Tables -->
+                    <text x="602" y="88" font-family="Inter" font-size="8" fill="var(--t3)" font-weight="600">DATA PIPELINES (REPLACES 320+ CUSTOM)</text>
+                    <g class="ng" data-t="Dynamic Tables" data-d="Declarative data pipelines. Automatic refresh. No orchestration code. Replaces 320+ custom pipelines."><rect x="602" y="98" width="260" height="65" class="nr" fill="var(--card)" stroke="rgba(41,181,232,.25)"/><rect x="602" y="98" width="260" height="3" rx="2" fill="#29B5E8"/><use href="#p-dynamic" x="608" y="104" width="52" height="52"/><text x="672" y="128" font-size="12" font-weight="600" fill="#29B5E8" font-family="Inter">Dynamic Tables</text><text x="672" y="144" font-size="8" class="ns">Declarative · Auto-refresh · Zero orchestration</text>
+                        <g class="insider">
+                            <rect x="780" y="106" width="74" height="16" rx="8" fill="rgba(59,130,246,.16)" stroke="rgba(59,130,246,.35)"/>
+                            <text x="817" y="118" text-anchor="middle" font-family="Inter" font-size="8" fill="#60a5fa" font-weight="700">FY27</text>
+                            </g>
+                    </g>
+                    <g class="ng" data-t="Iceberg Tables" data-d="Open table format. Healthcare interoperability. No vendor lock-in. May revisit lost External Dashboard."><rect x="878" y="98" width="252" height="65" class="nr" fill="var(--card)" stroke="rgba(41,181,232,.25)"/><rect x="878" y="98" width="252" height="3" rx="2" fill="#29B5E8"/><use href="#p-iceberg" x="882" y="102" width="56" height="56"/><text x="948" y="128" font-size="12" font-weight="600" fill="#29B5E8" font-family="Inter">Iceberg Tables</text><text x="948" y="144" font-size="8" class="ns">Open format · Interoperable</text>
+                        <g class="insider">
+                            <rect x="1040" y="106" width="74" height="16" rx="8" fill="rgba(148,163,184,.14)" stroke="rgba(148,163,184,.30)"/>
+                            <text x="1077" y="118" text-anchor="middle" font-family="Inter" font-size="8" fill="#94a3b8" font-weight="700">FY28</text>
+                            </g>
+                    </g>
+
+                    <!-- Snowpark ML -->
+                    <text x="602" y="188" font-family="Inter" font-size="8" fill="var(--t3)" font-weight="600">ML & AI (REPLACES SAGEMAKER + OPENAI)</text>
+                    <g class="ng" data-t="Snowpark ML" data-d="End-to-end ML in Snowflake. Replaces SageMaker. 75% cost savings. reference customer ref: 100M+ patient records."><rect x="602" y="198" width="260" height="70" class="nr" fill="var(--card)" stroke="rgba(41,181,232,.25)"/><rect x="602" y="198" width="260" height="3" rx="2" fill="#29B5E8"/><use href="#p-aiml" x="608" y="204" width="52" height="52"/><text x="672" y="228" font-size="12" font-weight="600" fill="#29B5E8" font-family="Inter">Snowpark ML</text><text x="672" y="244" font-size="8" class="ns">Replaces SageMaker · 75% cost savings</text><use href="#logo-aws" x="840" y="234" width="16" height="16" style="color:rgba(226,232,240,.9)"/><text x="672" y="256" font-size="7" fill="#10b981" font-family="Inter" font-weight="600">Ref: reference customer — 100M+ records</text>
+                        <g class="insider">
+                            <rect x="780" y="206" width="74" height="16" rx="8" fill="rgba(59,130,246,.16)" stroke="rgba(59,130,246,.35)"/>
+                            <text x="817" y="218" text-anchor="middle" font-family="Inter" font-size="8" fill="#60a5fa" font-weight="700">FY27</text>
+                            </g>
+                    </g>
+                    <g class="ng" data-t="Cortex AI / LLM" data-d="Native LLM functions. Data never leaves Snowflake. Replaces OpenAI API. Threat detection, clinical insights."><rect x="878" y="198" width="252" height="70" class="nr" fill="var(--card)" stroke="rgba(41,181,232,.25)"/><rect x="878" y="198" width="252" height="3" rx="2" fill="#29B5E8"/><use href="#p-cortex" x="884" y="204" width="52" height="52"/><text x="948" y="228" font-size="12" font-weight="600" fill="#29B5E8" font-family="Inter">Cortex AI / LLM</text><text x="948" y="244" font-size="8" class="ns">Replaces OpenAI · Native LLM functions</text><use href="#logo-openai" x="1106" y="234" width="16" height="16" style="color:rgba(226,232,240,.9)"/><text x="948" y="256" font-size="7" fill="#10b981" font-family="Inter" font-weight="600">Data never leaves Snowflake</text>
+                        <g class="insider">
+                            <rect x="1040" y="206" width="74" height="16" rx="8" fill="rgba(59,130,246,.16)" stroke="rgba(59,130,246,.35)"/>
+                            <text x="1077" y="218" text-anchor="middle" font-family="Inter" font-size="8" fill="#60a5fa" font-weight="700">FY27</text>
+                            </g>
+                    </g>
+
+                    <!-- AI Cardiac Processing -->
+                    <g class="ng" data-t="AI Cardiac Processing" data-d="Arrhythmia detection with Snowpark ML. Deep learning signal processing. 99%+ accuracy. regulated compliance cleared."><rect x="602" y="290" width="528" height="65" class="nr" fill="var(--card)" stroke="#dc2626" stroke-width="1.3"/><rect x="602" y="290" width="528" height="3" rx="2" fill="#dc2626"/><use href="#i-heart" x="614" y="298" width="34" height="34" stroke="#dc2626"/><text x="652" y="318" font-size="13" font-weight="700" fill="var(--txt)" font-family="Inter">AI Cardiac Processing — Device Analytics on Snowpark ML</text><text x="652" y="336" font-size="8" class="ns">Arrhythmia detection · Deep learning signal processing · 99%+ accuracy · regulated compliance cleared</text></g>
+
+                    <!-- Governance -->
+                    <text x="602" y="380" font-family="Inter" font-size="8" fill="var(--t3)" font-weight="600">GOVERNANCE (HORIZON)</text>
+                    <g class="ng" data-t="Snowflake Horizon" data-d="Automated regulated data controls/regulated compliance compliance. PHI data classification. Audit trails. Enterprise governance. Replaces manual tools. Internal-only."><rect x="602" y="390" width="528" height="65" class="nr" fill="var(--card)" stroke="rgba(41,181,232,.3)" stroke-width="1.5"/><rect x="602" y="390" width="528" height="3" rx="2" fill="linear-gradient(90deg,#29B5E8,#11567F)"/><use href="#p-horizon" x="612" y="396" width="40" height="40"/><text x="660" y="420" font-size="13" font-weight="700" fill="#29B5E8" font-family="Inter">Snowflake Horizon</text><text x="660" y="438" font-size="8" class="ns">Automated regulated data controls · regulated compliance compliance · PHI classification · Data lineage · Audit trails</text><text x="1020" y="420" font-size="7" fill="#10b981" font-family="Inter" font-weight="600">CRITICAL — Phase 1</text>
+                        <g class="insider">
+                            <rect x="1038" y="398" width="74" height="16" rx="8" fill="rgba(245,158,11,.18)" stroke="rgba(245,158,11,.35)"/>
+                            <text x="1075" y="410" text-anchor="middle" font-family="Inter" font-size="8" fill="#fbbf24" font-weight="800">FY26</text>
+                            </g>
+                    </g>
+
+                    <!-- Data Foundation (keep only meaningful talking points) -->
+                    <text x="602" y="502" font-family="Inter" font-size="8" fill="var(--t3)" font-weight="600">DATA FOUNDATION</text>
+                    <g class="ng" data-t="Snowflake Data Foundation" data-d="Three-layer foundation: Landing (raw) → Curated (conformed) → Serving (apps/BI).">
+                        <!-- Cylinder shadow -->
+                        <ellipse cx="866" cy="568" rx="110" ry="14" fill="rgba(0,0,0,.16)"/>
+                        <!-- Cylinder body -->
+                        <path d="M756,492 L756,552 Q756,568 866,568 Q976,568 976,552 L976,492" fill="rgba(17,86,127,.55)" stroke="rgba(41,181,232,.22)"/>
+                        <!-- Bands -->
+                        <rect x="756" y="492" width="220" height="44" fill="#0c4a6e" opacity=".86"/>
+                        <rect x="756" y="536" width="220" height="44" fill="#0e7490" opacity=".78"/>
+                        <rect x="756" y="580" width="220" height="44" fill="#0d9488" opacity=".70"/>
+                        <!-- Caps -->
+                        <ellipse cx="866" cy="492" rx="110" ry="16" fill="rgba(41,181,232,.22)"/>
+                        <ellipse cx="866" cy="624" rx="110" ry="16" fill="rgba(13,63,92,.85)"/>
+
+                        <text x="866" y="486" text-anchor="middle" font-family="Inter" font-size="12" fill="#29B5E8" font-weight="800">Snowflake Data Foundation</text>
+
+                        <text x="866" y="520" text-anchor="middle" font-family="Inter" font-size="10" fill="white" font-weight="800">SERVING</text>
+                        <text x="866" y="532" text-anchor="middle" font-family="Inter" font-size="7.5" fill="rgba(255,255,255,.8)" font-weight="600">Secure views · Apps · BI</text>
+
+                        <text x="866" y="564" text-anchor="middle" font-family="Inter" font-size="10" fill="white" font-weight="800">CURATED</text>
+                        <text x="866" y="576" text-anchor="middle" font-family="Inter" font-size="7.5" fill="rgba(255,255,255,.8)" font-weight="600">Conformed · Quality · PHI-ready</text>
+
+                        <text x="866" y="608" text-anchor="middle" font-family="Inter" font-size="10" fill="white" font-weight="800">LANDING</text>
+                        <text x="866" y="620" text-anchor="middle" font-family="Inter" font-size="7.5" fill="rgba(255,255,255,.8)" font-weight="600">Streams · Files · Change data</text>
+                    </g>
+
+                    <!-- Data Sharing (spaced away from Data Foundation) -->
+                    <text x="602" y="650" font-family="Inter" font-size="8" fill="var(--t3)" font-weight="600">SECURE DATA SHARING (OPTIONAL)</text>
+                    <g class="ng" data-t="Secure Data Sharing (Snowflake Sharing)" data-d="Optional: share governed data products to external Snowflake accounts (or via clean rooms) with zero-copy — no extracts, no duplication. Common in healthcare for provider networks, research collaborations, and regulators.">
+                        <rect x="602" y="660" width="528" height="50" class="nr" fill="var(--card)" stroke="rgba(41,181,232,.25)"/>
+                        <use href="#p-sharing" x="610" y="660" width="40" height="40"/>
+                        <text x="650" y="688" font-size="10" class="nt">🔐 Secure Data Sharing — Zero-copy</text>
+                        <text x="650" y="702" font-size="8" class="ns">Provider networks · Research · Regulators · Internal business units</text>
+                    </g>
+
+                    <!-- Consolidation / Replaces (fills lower unused space) -->
+                    <text x="602" y="740" font-family="Inter" font-size="8" fill="var(--t3)" font-weight="600">REPLACES (CONSOLIDATION)</text>
+                    <g opacity=".68">
+                        <rect x="602" y="750" width="528" height="42" class="nr" fill="var(--card)" stroke="rgba(239,68,68,.22)"/>
+                        <use href="#logo-spark" x="616" y="760" width="20" height="20" style="color:#f59e0b"/>
+                        <text x="646" y="776" font-size="10" class="nt" fill="#f87171">Apache Spark clusters → Snowpark</text>
+                    </g>
+                    <g opacity=".68">
+                        <rect x="602" y="800" width="528" height="42" class="nr" fill="var(--card)" stroke="rgba(239,68,68,.22)"/>
+                        <use href="#logo-aws" x="616" y="810" width="20" height="20" style="color:rgba(226,232,240,.9)"/>
+                        <text x="646" y="826" font-size="10" class="nt" fill="#f87171">AWS Glue / Lambda ETL → Dynamic Tables + Snowpipe</text>
+                    </g>
+                    <g opacity=".68">
+                        <rect x="602" y="850" width="528" height="42" class="nr" fill="var(--card)" stroke="rgba(239,68,68,.22)"/>
+                        <use href="#p-docai" x="616" y="858" width="24" height="24"/>
+                        <text x="646" y="876" font-size="10" class="nt" fill="#f87171">Manual document processing → AI_Extract</text>
+                    </g>
+                </g>
+
+                <!-- ====== LAYER 4: CONSUMPTION ====== -->
+                <g class="pl" data-l="4">
+                    <rect x="1166" y="16" width="280" height="620" class="lb" fill="rgba(168,85,247,.04)" stroke="rgba(168,85,247,.12)" stroke-width="1.5"/>
+                    <text x="1182" y="40" font-family="Inter" font-size="10" font-weight="700" fill="#9333ea" letter-spacing=".1em">CONSUMPTION</text>
+
+                    <g class="ng" data-t="Streamlit in Snowflake" data-d="Native data apps. Sales dashboards, physician portal, manufacturing ops, cybersecurity dashboards. Already deployed at Internal details removed<rect x="1182" y="60" width="248" height="70" class="nr" fill="var(--card)" stroke="rgba(41,181,232,.25)"/><rect x="1182" y="60" width="248" height="3" rx="2" fill="#FF4B4B"/><use href="#p-streamlit" x="1184" y="58" width="58" height="58"/><text x="1250" y="92" font-size="12" font-weight="600" fill="var(--txt)" font-family="Inter">Streamlit in Snowflake</text><text x="1250" y="108" font-size="8" class="ns">Sales · Physician · Mfg Ops · CyberSec</text><text x="1250" y="120" font-size="7" fill="#4ade80" font-family="Inter" font-weight="600">DEPLOYED + EXPANDING</text>
+                        <g class="insider">
+                            <rect x="1362" y="66" width="60" height="16" rx="8" fill="rgba(34,197,94,.18)" stroke="rgba(34,197,94,.35)"/>
+                            <text x="1392" y="78" text-anchor="middle" font-family="Inter" font-size="8" fill="#4ade80" font-weight="800">LIVE</text>
+                            <text x="1250" y="132" font-family="Inter" font-size="8" fill="#fbbf24" font-weight="800">Internal details removed</text>
+                        </g>
+                    </g>
+
+                    <g class="ng" data-t="Cortex Analyst" data-d="Natural language to SQL. Business users self-serve. Clinical + operational queries. Replaces manual SQL."><rect x="1182" y="146" width="248" height="70" class="nr" fill="var(--card)" stroke="rgba(41,181,232,.25)"/><rect x="1182" y="146" width="248" height="3" rx="2" fill="#6366f1"/><use href="#p-cortex" x="1186" y="146" width="54" height="54"/><text x="1250" y="178" font-size="12" font-weight="600" fill="var(--txt)" font-family="Inter">Cortex Analyst</text><text x="1250" y="194" font-size="8" class="ns">Natural language → SQL for all users</text><text x="1250" y="206" font-size="7" fill="#10b981" font-family="Inter" font-weight="600">NEW — Phase 3</text>
+                        <g class="insider">
+                            <rect x="1362" y="152" width="60" height="16" rx="8" fill="rgba(148,163,184,.14)" stroke="rgba(148,163,184,.30)"/>
+                            <text x="1392" y="164" text-anchor="middle" font-family="Inter" font-size="8" fill="#94a3b8" font-weight="800">FY28</text>
+                            </g>
+                    </g>
+
+                    <g class="ng" data-t="Cortex Agents" data-d="AI agents for automated clinical workflows, alert management, and proactive patient care notifications."><rect x="1182" y="232" width="248" height="65" class="nr" fill="var(--card)" stroke="rgba(41,181,232,.25)"/><rect x="1182" y="232" width="248" height="3" rx="2" fill="#29B5E8"/><use href="#i-agent" x="1188" y="240" width="38" height="38"/><text x="1240" y="262" font-size="12" font-weight="600" fill="var(--txt)" font-family="Inter">Cortex Agents</text><text x="1240" y="278" font-size="8" class="ns">Automated clinical workflows</text><text x="1240" y="290" font-size="7" fill="#fbbf24" font-family="Inter" font-weight="600">FUTURE OPPORTUNITY</text></g>
+
+                    <g class="ng" data-t="Tableau" data-d="Primary BI dashboards. Executive + operational. Connected to Snowflake."><rect x="1182" y="312" width="248" height="56" class="nr" fill="var(--card)" stroke="var(--bdr)"/><rect x="1182" y="312" width="248" height="3" rx="2" fill="#4E79A7"/><use href="#logo-tableau" x="1200" y="320" width="36" height="36"/><text x="1246" y="356" font-size="9" class="nt">Tableau</text><text x="1246" y="368" font-size="7" class="ns">Executive + operational dashboards</text></g>
+
+                    <!-- Consumption personas -->
+                    <text x="1182" y="394" font-family="Inter" font-size="8" fill="var(--t3)" font-weight="600">USERS & PERSONAS</text>
+                    <g><rect x="1182" y="404" width="248" height="36" class="nr" fill="var(--card)" stroke="var(--bdr)"/><text x="1200" y="426" font-size="10" class="nt">👨‍⚕️ Physicians — Cardiac analytics portal</text></g>
+                    <g><rect x="1182" y="448" width="248" height="36" class="nr" fill="var(--card)" stroke="var(--bdr)"/><text x="1200" y="470" font-size="10" class="nt">📈 Sales — Real-time CRM dashboards</text></g>
+                    <g><rect x="1182" y="492" width="248" height="36" class="nr" fill="var(--card)" stroke="var(--bdr)"/><text x="1200" y="514" font-size="10" class="nt">🏭 Ops — Manufacturing analytics</text></g>
+                    <g><rect x="1182" y="536" width="248" height="36" class="nr" fill="var(--card)" stroke="var(--bdr)"/><text x="1200" y="558" font-size="10" class="nt">📋 Compliance — regulated compliance / regulated data controls reporting</text></g>
+                    <g><rect x="1182" y="580" width="248" height="36" class="nr" fill="var(--card)" stroke="var(--bdr)"/><text x="1200" y="602" font-size="10" class="nt">🛡️ Security — Threat detection dashboards</text></g>
+                </g>
+
+                <!-- ====== FLOW ARROWS ====== -->
+                <g class="pl" data-l="2">
+                    <!-- Sources → Ingestion -->
+                    <path d="M302,99 Q320,99 336,99" class="af" fill="none" stroke="#64748b" stroke-width="1.3" marker-end="url(#aG)"/>
+                    <path d="M302,159 Q320,140 336,130" class="af" fill="none" stroke="#64748b" stroke-width="1.3" marker-end="url(#aG)"/>
+                    <path d="M302,248 Q320,220 336,200" class="af" fill="none" stroke="#64748b" stroke-width="1.3" marker-end="url(#aG)"/>
+                    <path d="M302,338 Q320,310 336,290" class="af" fill="none" stroke="#64748b" stroke-width="1.3" marker-end="url(#aG)"/>
+                    <path d="M302,425 Q320,400 336,380" class="af" fill="none" stroke="#64748b" stroke-width="1.3" marker-end="url(#aG)"/>
+                    <path d="M302,511 Q320,490 336,278" class="af" fill="none" stroke="#8b5cf6" stroke-width="1.3" marker-end="url(#aG)"/>
+                    <path d="M302,595 Q320,570 336,420" class="af" fill="none" stroke="#64748b" stroke-width="1.3" marker-end="url(#aG)"/>
+                </g>
+                <g class="pl" data-l="3">
+                    <!-- Ingestion → Snowflake -->
+                    <path id="f1" d="M550,103 Q570,103 586,103" class="af gp" fill="none" stroke="#29B5E8" stroke-width="1.5" marker-end="url(#aB)"/>
+                    <path id="f2" d="M550,189 Q570,170 586,160" class="af gp" fill="none" stroke="#29B5E8" stroke-width="1.5" marker-end="url(#aB)"/>
+                    <path id="f3" d="M550,278 Q570,250 586,230" class="af gp" fill="none" stroke="#29B5E8" stroke-width="1.5" marker-end="url(#aB)"/>
+                    <path id="f4" d="M550,370 Q570,340 586,320" class="af gp" fill="none" stroke="#29B5E8" stroke-width="1.5" marker-end="url(#aB)"/>
+                    <!-- Animated particles -->
+                    <circle r="4" fill="#29B5E8" opacity=".75" filter="url(#gl)"><animateMotion dur="5.8s" repeatCount="indefinite"><mpath href="#f1"/></animateMotion></circle>
+                    <circle r="4" fill="#29B5E8" opacity=".75" filter="url(#gl)"><animateMotion dur="6.4s" repeatCount="indefinite" begin="1.2s"><mpath href="#f2"/></animateMotion></circle>
+                    <circle r="4" fill="#29B5E8" opacity=".75" filter="url(#gl)"><animateMotion dur="7s" repeatCount="indefinite" begin="2.4s"><mpath href="#f3"/></animateMotion></circle>
+                    <circle r="4" fill="#29B5E8" opacity=".75" filter="url(#gl)"><animateMotion dur="7.6s" repeatCount="indefinite" begin="3.6s"><mpath href="#f4"/></animateMotion></circle>
+                </g>
+                <g class="pl" data-l="4">
+                    <!-- Snowflake → Consumption -->
+                    <path id="f5" d="M1130,130 Q1155,110 1166,100" class="af gp" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#aG)"/>
+                    <path d="M1130,230 Q1155,200 1166,190" class="af gp" fill="none" stroke="#a855f7" stroke-width="1.3" marker-end="url(#aG)"/>
+                    <path d="M1130,350 Q1155,310 1166,300" class="af gp" fill="none" stroke="#a855f7" stroke-width="1.3" marker-end="url(#aG)"/>
+                    <circle r="3" fill="#a855f7" opacity=".8"><animateMotion dur="6.2s" repeatCount="indefinite"><mpath href="#f5"/></animateMotion></circle>
+                </g>
+
+                <!-- Internal Snowflake flows -->
+                <g class="pl" data-l="3">
+                    <path d="M862,130 L878,130" class="af-i" fill="none" stroke="rgba(41,181,232,.3)" stroke-width="1" marker-end="url(#aB)"/>
+                    <path d="M862,233 L878,233" class="af-i" fill="none" stroke="rgba(41,181,232,.3)" stroke-width="1" marker-end="url(#aB)"/>
+                    <path d="M800,163 L800,198" class="af-i" fill="none" stroke="rgba(41,181,232,.3)" stroke-width="1" marker-end="url(#aB)"/>
+                    <path d="M800,268 L800,290" class="af-i" fill="none" stroke="rgba(41,181,232,.3)" stroke-width="1" marker-end="url(#aB)"/>
+                    <path d="M800,355 L800,390" class="af-i" fill="none" stroke="rgba(41,181,232,.3)" stroke-width="1" marker-end="url(#aB)"/>
+                    <path d="M800,455 L800,490" class="af-i" fill="none" stroke="rgba(41,181,232,.3)" stroke-width="1" marker-end="url(#aB)"/>
+                    <path d="M800,550 L800,584" class="af-i" fill="none" stroke="rgba(41,181,232,.3)" stroke-width="1" marker-end="url(#aB)"/>
+                </g>
+            </svg>
+        </div>
+
+        <!-- Stats -->
+        <div class="sts">
+            <div class="sc hv" data-t="8 Snowflake products" data-d="This is the count of core Snowflake-native capabilities used in this future-state: Snowpipe Streaming, Native Connectors, AI_Extract, Snowpark, Dynamic Tables, Snowpark ML, Cortex, and Horizon. (Other tiles like Iceberg/Streamlit may also apply depending on scope.)"><div class="sv" data-c="8" data-s="">0</div><div class="sl">Snowflake Products</div></div>
+            <div class="sc hv" data-t="320+ pipelines eliminated" data-d="How Snowflake reduces/eliminates custom pipelines: Dynamic Tables replace scheduled transforms; Snowpipe Streaming replaces custom ingest services; Native Connectors replace external ETL for common sources; unified governance/compute reduces duplicated pipeline variants across teams."><div class="sv">0</div><div class="sl" data-lbl="pipelines">Pipelines Eliminated</div></div>
+            <div class="sc hv" data-t="50% faster processing" data-d="Where the speed-up comes from: Snowpark runs compute where the data lives (no data movement); elastic warehouses scale up/down for peaks; pushdown + optimized execution reduce shuffle/serialization overhead vs external Spark clusters; fewer hops means lower end-to-end latency."><div class="sv">50%</div><div class="sl">Faster Processing</div></div>
+            <div class="sc hv" data-t="75% ML cost savings" data-d="How Snowflake drives ML cost savings: Snowpark ML runs on Snowflake-managed compute (no separate ML platform); shared governed datasets reduce duplication; right-sized warehouses + auto-suspend reduce idle spend; fewer tools to operate reduces ops cost."><div class="sv">75%</div><div class="sl">ML Cost Savings</div></div>
+            <div class="sc hv" data-t="100% data stays native" data-d="Meaning: sensitive healthcare data does not need to be exported to external ETL/ML/LLM platforms. Cortex runs natively; Snowpark/Snowpipe/Dynamic Tables keep processing inside Snowflake with governance controls (Horizon)."><div class="sv">100%</div><div class="sl">Data Stays Native</div></div>
+            <div class="sc hv" data-t="External tools replaced" data-d="Examples shown in this flow: Apache Spark clusters → Snowpark; AWS Glue/Lambda ETL → Dynamic Tables + Snowpipe; manual document processing → AI_Extract."><div class="sv">3</div><div class="sl">External Tools Replaced</div></div>
+        </div>
+
+        <!-- Benefits -->
+        <div class="bens">
+            <div class="bc"><div class="bc-i"><img src="assets/icons-2026/snowflake-horizon.png" alt="Horizon"/></div><div class="bc-t">Unified Governance</div><div class="bc-d">Horizon automates regulated data controls/regulated compliance compliance. PHI classification, lineage, audit trails — all native.</div></div>
+            <div class="bc"><div class="bc-i"><img src="assets/icons-2026/snowpark.png" alt="Snowpark"/></div><div class="bc-t">No External Compute</div><div class="bc-d">Snowpark replaces Spark clusters. Snowpark ML replaces SageMaker. Zero cluster management.</div></div>
+            <div class="bc"><div class="bc-i"><img src="assets/icons-2026/snowflake-cortex.png" alt="Cortex"/></div><div class="bc-t">AI Without Data Movement</div><div class="bc-d">Cortex AI/LLM runs natively. No data leaves Snowflake. regulated data controls-safe AI for clinical insights.</div></div>
+            <div class="bc"><div class="bc-i"><img src="assets/icons-2026/dynamic-tables.png" alt="Dynamic Tables"/></div><div class="bc-t">Declarative Pipelines</div><div class="bc-d">Dynamic Tables replace 320+ custom pipelines. Auto-refresh. Zero orchestration code.</div></div>
+            <div class="bc"><div class="bc-i"><img src="assets/icons-2026/document-ai.png" alt="AI_Extract"/></div><div class="bc-t">Intelligent Ingestion</div><div class="bc-d">AI_Extract pulls structured fields from medical docs. Snowpipe streams everything. No manual processing.</div></div>
+            <div class="bc"><div class="bc-i"><img src="assets/icons-2026/streamlit-in-snowflake.png" alt="Streamlit"/></div><div class="bc-t">Self-Service Everything</div><div class="bc-d">Cortex Analyst for NL queries. Streamlit apps for every team. Cortex Agents for automation.</div></div>
+        </div>
+    </div>
+
+    <script>
+        const cv=document.getElementById('bg'),cx=cv.getContext('2d');let ps=[];
+        function rz(){cv.width=innerWidth;cv.height=innerHeight;ps=[];const n=Math.floor(cv.width*cv.height/16000);for(let i=0;i<n;i++)ps.push({x:Math.random()*cv.width,y:Math.random()*cv.height,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,s:Math.random()*1.3+.5,o:Math.random()*.12+.04})}
+        function dr(){cx.clearRect(0,0,cv.width,cv.height);const dk=document.body.dataset.theme!=='light';ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=cv.width;if(p.x>cv.width)p.x=0;if(p.y<0)p.y=cv.height;if(p.y>cv.height)p.y=0;cx.beginPath();cx.arc(p.x,p.y,p.s,0,Math.PI*2);cx.fillStyle=dk?`rgba(41,181,232,${p.o})`:`rgba(17,86,127,${p.o*.4})`;cx.fill()});for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const d=Math.hypot(ps[i].x-ps[j].x,ps[i].y-ps[j].y);if(d<90){cx.beginPath();cx.moveTo(ps[i].x,ps[i].y);cx.lineTo(ps[j].x,ps[j].y);cx.strokeStyle=dk?`rgba(41,181,232,${(1-d/90)*.05})`:`rgba(17,86,127,${(1-d/90)*.03})`;cx.stroke()}}requestAnimationFrame(dr)}
+        addEventListener('resize',rz);rz();dr();
+
+        // Counters
+        const so=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){document.querySelectorAll('.sv[data-c]').forEach(el=>{const t=+el.dataset.c,s=el.dataset.s||'';let c=0;const inc=t/40,tm=setInterval(()=>{c+=inc;if(c>=t){c=t;clearInterval(tm)}el.textContent=Math.floor(c)+s},20)});const pl=document.querySelector('[data-lbl="pipelines"]');if(pl)pl.previousElementSibling.textContent='320+';so.disconnect()}})},{threshold:.3});
+        const st=document.querySelector('.sts');if(st)so.observe(st);
+
+        // Insider: show/hide in-diagram overlays (internal status badges)
+        function toggleI(){
+            document.getElementById('ins').classList.toggle('vis');
+            document.getElementById('ibtn').classList.toggle('on');
+            document.body.classList.toggle('ins-on');
+        }
+
+        // Presenter
+        let pOn=false,pS=0;const pM=5;
+        function toggleP(){pOn=!pOn;const b=document.getElementById('pbtn'),bar=document.getElementById('pbar'),w=document.querySelector('.aw');if(pOn){b.classList.add('on');bar.classList.add('vis');w.classList.add('pm');pS=0;updP()}else{b.classList.remove('on');bar.classList.remove('vis');w.classList.remove('pm');document.querySelectorAll('.pl').forEach(l=>l.classList.remove('s'))}}
+        function updP(){document.querySelectorAll('.pl').forEach(l=>{l.classList.toggle('s',+l.dataset.l<=pS)});document.getElementById('plbl').textContent=`${pS}/${pM}`}
+        document.addEventListener('keydown',e=>{if(!pOn)return;if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();if(pS<pM){pS++;updP()}}else if(e.key==='ArrowLeft'){e.preventDefault();if(pS>0){pS--;updP()}}else if(e.key==='Escape')toggleP()});
+
+        // Tooltips
+        const tip=document.getElementById('tip'),tt=document.getElementById('tt'),td=document.getElementById('td');
+        document.querySelectorAll('.ng[data-t], .hv[data-t]').forEach(n=>{
+            n.addEventListener('mouseenter',()=>{tt.textContent=n.dataset.t;td.textContent=n.dataset.d||'';tip.classList.add('show')});
+            n.addEventListener('mousemove',e=>{tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY-8)+'px';const r=tip.getBoundingClientRect();if(r.right>innerWidth)tip.style.left=(e.clientX-r.width-14)+'px';if(r.bottom>innerHeight)tip.style.top=(e.clientY-r.height-8)+'px'});
+            n.addEventListener('mouseleave',()=>tip.classList.remove('show'))
+        });
+    </script>
+</body>
+</html>

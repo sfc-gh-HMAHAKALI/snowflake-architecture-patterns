@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SE Architecture Portal</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #06080f;
+            min-height: 100vh;
+            color: #f1f5f9;
+            overflow-x: hidden;
+        }
+
+        /* Animated dot grid background */
+        canvas#bgCanvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Ambient gradient blobs */
+        .ambient-blob {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.12;
+            pointer-events: none;
+            z-index: 0;
+            animation: blobFloat 20s ease-in-out infinite alternate;
+        }
+        .blob-1 { width: 600px; height: 600px; background: #ef4444; top: -10%; left: -5%; }
+        .blob-2 { width: 500px; height: 500px; background: #29B5E8; bottom: -10%; right: -5%; animation-delay: -7s; }
+        .blob-3 { width: 400px; height: 400px; background: #6366f1; top: 40%; left: 50%; animation-delay: -14s; }
+
+        @keyframes blobFloat {
+            0% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -20px) scale(1.05); }
+            66% { transform: translate(-20px, 15px) scale(0.95); }
+            100% { transform: translate(10px, -10px) scale(1.02); }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 60px 40px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Hero */
+        .hero {
+            text-align: center;
+            margin-bottom: 80px;
+            opacity: 0;
+            transform: translateY(30px);
+            animation: fadeInUp 0.8s ease forwards;
+        }
+
+        @keyframes fadeInUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 18px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            background: rgba(41, 181, 232, 0.1);
+            border: 1px solid rgba(41, 181, 232, 0.25);
+            color: #29B5E8;
+            margin-bottom: 28px;
+            letter-spacing: 0.04em;
+        }
+
+        .hero-badge .pulse-dot {
+            width: 8px; height: 8px;
+            background: #22d3ee;
+            border-radius: 50%;
+            animation: pulseDot 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(1.3); }
+        }
+
+        .hero h1 {
+            font-size: 3.2rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1.15;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, #f8fafc 0%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero .subtitle {
+            font-size: 1.15rem;
+            color: #64748b;
+            max-width: 600px;
+            margin: 0 auto 36px;
+            line-height: 1.6;
+        }
+
+        .snowflake-powered {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: #475569;
+            font-size: 0.85rem;
+        }
+
+        .snowflake-powered svg { width: 120px; height: 36px; }
+
+        /* Customer Section */
+        .section-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        /* Customer hero card */
+        .customer-hero {
+            background: linear-gradient(145deg, rgba(20, 27, 45, 0.9), rgba(10, 15, 30, 0.9));
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 28px;
+            padding: 48px;
+            margin-bottom: 40px;
+            position: relative;
+            overflow: hidden;
+            opacity: 0;
+            transform: translateY(30px);
+            animation: fadeInUp 0.8s ease 0.2s forwards;
+        }
+
+        .customer-hero::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #ef4444, #dc2626, #f97316);
+        }
+
+        .customer-hero-inner {
+            display: flex;
+            align-items: center;
+            gap: 32px;
+        }
+
+        .customer-logo-large {
+            width: 80px; height: 80px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 0 40px rgba(239, 68, 68, 0.2);
+            padding: 12px;
+        }
+
+        .customer-logo-large img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; }
+
+        .customer-info h2 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #f8fafc;
+            margin-bottom: 6px;
+        }
+
+        .customer-info .industry {
+            font-size: 0.9rem;
+            color: #64748b;
+            margin-bottom: 16px;
+        }
+
+        .customer-info .desc {
+            font-size: 0.95rem;
+            color: #94a3b8;
+            line-height: 1.6;
+            max-width: 600px;
+        }
+
+        .customer-stats {
+            display: flex;
+            gap: 32px;
+            margin-left: auto;
+            flex-shrink: 0;
+        }
+
+        .customer-stat {
+            text-align: center;
+            padding: 0 16px;
+            border-left: 1px solid rgba(255,255,255,0.06);
+        }
+
+        .customer-stat:first-child { border-left: none; }
+
+        .customer-stat .value {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #ef4444;
+        }
+
+        .customer-stat .label {
+            font-size: 0.7rem;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-top: 4px;
+        }
+
+        /* (Portal simplified) diagram cards + comparison banner styles removed */
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 40px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.04);
+            color: #334155;
+            font-size: 0.8rem;
+            opacity: 0;
+            animation: fadeInUp 0.8s ease 0.7s forwards;
+        }
+
+        .footer a { color: #475569; text-decoration: none; }
+        .footer a:hover { color: #64748b; }
+
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 2rem; }
+            .customer-hero-inner { flex-direction: column; text-align: center; }
+            .customer-stats { margin-left: 0; margin-top: 24px; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bgCanvas"></canvas>
+    <div class="ambient-blob blob-1"></div>
+    <div class="ambient-blob blob-2"></div>
+    <div class="ambient-blob blob-3"></div>
+
+    <div class="container">
+        <div class="hero">
+            <div class="hero-badge">
+                <div class="pulse-dot"></div>
+                Solution Engineering • Architecture Portal
+            </div>
+            <h1>Customer Architecture<br>Diagrams</h1>
+            <p class="subtitle">Interactive architecture visualizations for customer presentations. Enhanced with animations, presenter mode, and modern data flow patterns.</p>
+            <div class="snowflake-powered">
+                <span>Powered by</span>
+                <svg viewBox="0 0 200 64">
+                    <path d="M32 8L35.5 14L32 20L28.5 14L32 8Z" fill="#29B5E8"/>
+                    <path d="M32 44L35.5 50L32 56L28.5 50L32 44Z" fill="#29B5E8"/>
+                    <circle cx="32" cy="32" r="8" fill="#29B5E8"/>
+                    <line x1="32" y1="20" x2="32" y2="24" stroke="#29B5E8" stroke-width="3"/>
+                    <line x1="32" y1="40" x2="32" y2="44" stroke="#29B5E8" stroke-width="3"/>
+                    <line x1="21" y1="25.5" x2="24" y2="27.5" stroke="#29B5E8" stroke-width="3"/>
+                    <line x1="40" y1="36.5" x2="43" y2="38.5" stroke="#29B5E8" stroke-width="3"/>
+                    <line x1="21" y1="38.5" x2="24" y2="36.5" stroke="#29B5E8" stroke-width="3"/>
+                    <line x1="40" y1="27.5" x2="43" y2="25.5" stroke="#29B5E8" stroke-width="3"/>
+                    <text x="70" y="38" font-family="Inter, sans-serif" font-size="20" font-weight="600" fill="#29B5E8">snowflake</text>
+                </svg>
+            </div>
+        </div>
+
+        <p class="section-label">Customer Portfolio</p>
+
+        <!-- Customer list (example) -->
+        <a href="customers/snowflake-customer.html" class="customer-hero" style="text-decoration:none;color:inherit;display:block">
+            <div class="customer-hero-inner">
+                <div class="customer-logo-large" style="background: linear-gradient(135deg, #11567F, #29B5E8); box-shadow: 0 0 40px rgba(41, 181, 232, 0.18);">
+                    <img src="assets/customer-logos/snowflake-customer.png" alt="Snowflake Customer"/>
+                </div>
+                <div class="customer-info">
+                    <h2>Snowflake Customer</h2>
+                    <p class="industry">Regulated analytics • connected devices • real-time operations</p>
+                    <p class="desc">Open the customer overview page (About + highlights + navigation to Current & Future State).</p>
+                </div>
+                <div class="customer-stats">
+                    <div class="customer-stat">
+                        <div class="value">10TB</div>
+                        <div class="label">Daily Data</div>
+                    </div>
+                    <div class="customer-stat">
+                        <div class="value">120+</div>
+                        <div class="label">Pipelines</div>
+                    </div>
+                    <div class="customer-stat">
+                        <div class="value">50+</div>
+                        <div class="label">Models</div>
+                    </div>
+                </div>
+            </div>
+        </a>
+
+        <footer class="footer">
+            <p>SE Architecture Portal • Built for presentation excellence</p>
+        </footer>
+    </div>
+
+    <script>
+        // Animated dot grid background
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let dots = [];
+        let mouse = { x: -1000, y: -1000 };
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            initDots();
+        }
+
+        function initDots() {
+            dots = [];
+            const spacing = 50;
+            for (let x = 0; x < canvas.width; x += spacing) {
+                for (let y = 0; y < canvas.height; y += spacing) {
+                    dots.push({ x, y, baseX: x, baseY: y, opacity: 0.08 });
+                }
+            }
+        }
+
+        function drawDots() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            dots.forEach(dot => {
+                const dx = mouse.x - dot.x;
+                const dy = mouse.y - dot.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                const maxDist = 200;
+                let opacity = dot.opacity;
+                let size = 1;
+
+                if (dist < maxDist) {
+                    const factor = 1 - dist / maxDist;
+                    opacity = 0.08 + factor * 0.35;
+                    size = 1 + factor * 2;
+                }
+
+                ctx.beginPath();
+                ctx.arc(dot.x, dot.y, size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(148, 163, 184, ${opacity})`;
+                ctx.fill();
+            });
+            requestAnimationFrame(drawDots);
+        }
+
+        document.addEventListener('mousemove', e => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+        drawDots();
+    </script>
+</body>
+</html>
