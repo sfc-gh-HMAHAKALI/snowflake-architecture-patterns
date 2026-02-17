@@ -1,6 +1,9 @@
 .DS_Store
 **/.DS_Store
 
+# Personal / local-only demo notes (keep out of repo)
+docs/DEMO-RUNBOOK.md
+
 # Common local clutter
 node_modules/
 .venv/
